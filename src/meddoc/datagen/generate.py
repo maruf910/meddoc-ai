@@ -132,7 +132,17 @@ class Generator:
     # --- lab results --------------------------------------------------------
 
     def _make_result(self, test: LabTest, rng: np.random.Generator) -> LabResult:
-        """Generate a realistic value: usually normal, sometimes abnormal."""
+        """Generate a realistic value: usually normal, sometimes abnormal.
+
+        The value is deliberately kept *out* of the policy's critical
+        range. A critical value is a special event that the
+        ``critical_value`` anomaly injects on purpose, with the ground
+        truth updated to match. If ordinary random generation could land
+        in the critical range, a claim would show a critical result that
+        nothing in its truth accounts for -- the ground truth would
+        contradict the document, which is the one thing this project
+        promises never to happen.
+        """
         # 70% normal, 30% abnormal (biased upward for glucose/lipids).
         if rng.random() < 0.70:
             value = float(rng.uniform(test.low, test.high))
@@ -145,6 +155,7 @@ class Generator:
             value = max(0.0, value)
 
         value = round(value, test.precision)
+        value = self._push_out_of_critical_range(test, value)
         return LabResult(
             test=test.name,
             value=format_value(value, test.unit),
@@ -153,6 +164,26 @@ class Generator:
             reference_low=test.low,
             reference_high=test.high,
         )
+
+    @staticmethod
+    def _push_out_of_critical_range(test: LabTest, value: float) -> float:
+        """Move a value back inside the non-critical band, if needed.
+
+        We pull it back to just inside the *reference* range rather than
+        just inside the critical bound, so the result reads as an
+        ordinary abnormal value (flag H or L) instead of a value that
+        happens to sit a hair below a critical threshold.
+        """
+        rule = CRITICAL_RULES_BY_TEST.get(test.name)
+        if rule is None:
+            return value
+        if rule.above is not None and value > rule.above:
+            safe = min(rule.above * 0.95, test.high)
+            return round(max(safe, test.low), test.precision)
+        if rule.below is not None and value < rule.below:
+            safe = max(rule.below * 1.05, test.low)
+            return round(min(safe, test.high), test.precision)
+        return value
 
     def _lab_results_for(
         self, diagnosis: Diagnosis, count: int, rng: np.random.Generator
@@ -348,7 +379,17 @@ class Generator:
             test_name = rule_tests[self.py_rng.randrange(len(rule_tests))]
             rule = CRITICAL_RULES_BY_TEST[test_name]
             test = LAB_TESTS_BY_NAME[test_name]
-            critical = (rule.above if rule.above is not None else 999.0) + 25.0
+            # Step just past whichever bound the policy defines. Every
+            # rule in the table currently has an upper bound, but a
+            # below-only rule must not silently get a value of 1024 --
+            # that would be a critical value on paper and a nonsense
+            # number in the lab.
+            if rule.above is not None:
+                critical = rule.above + max(25.0, rule.above * 0.1)
+            elif rule.below is not None:
+                critical = max(0.0, rule.below - max(5.0, rule.below * 0.1))
+            else:  # pragma: no cover -- no such rule exists today
+                critical = float(test.high)
             critical = round(critical, test.precision)
             truth.lab_report.results.append(
                 LabResult(

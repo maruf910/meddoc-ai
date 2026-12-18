@@ -19,7 +19,7 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | **M1** | Synthetic data generator (claims, lab reports, policies, degradation) | ✅ done |
 | M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ✅ done |
 | M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ✅ done |
-| M4 | Validation rules, cross-check, critical values, review routing | ⬜ |
+| **M4** | Validation rules, cross-check, critical values, review routing | ✅ done |
 | M5 | ICD-10 classifier ×3 + confusion matrix | ⬜ |
 | M6 | Policy RAG with citations | ⬜ |
 | M7 | Decision engine + end-to-end pipeline | ⬜ |
@@ -318,6 +318,147 @@ Ground truth is never hand-labelled. A defect is injected, and the defect
 
 ---
 
+## The validation layer (M4)
+
+A deterministic **rule engine** that adjudicates a claim from the two
+extracted documents.
+
+```
+   extracted lab report            extracted claim form
+          │                                  │
+          └──────────────┬───────────────────┘
+                         ▼
+              ┌────────────────────┐
+              │  ValidationContext │  ← + ICD code (M5)
+              └─────────┬──────────┘  ← + coverage map (M6)
+                        ▼
+              ┌────────────────────┐
+              │    RuleEngine      │  11 rules, pure functions
+              └─────────┬──────────┘
+                        ▼
+              ┌────────────────────┐
+              │ ValidationReport   │  decision + one Finding per rule
+              └────────────────────┘
+```
+
+### The design decision that matters
+
+**A failed check is data, not an exception.**
+
+In a claims system you adjudicate thousands of claims a night, ~8% of
+which fail a rule, and you still need a decision for every one. If a
+failed rule raised, the batch job would need a per-item `try/except`
+and "why was this rejected?" would need a stack trace.
+
+So every rule is a pure function:
+
+```python
+def rule(ctx: ValidationContext) -> Finding | list[Finding] | None:
+    """None = passed, Finding = violated."""
+```
+
+and the engine aggregates. The whole decision rule is one line —
+**the worst finding wins**:
+
+| Worst severity | Decision |
+|---|---|
+| `REJECT` | REJECT |
+| `WARN` | REVIEW |
+| `INFO` / nothing | APPROVE |
+
+Not a weighted score. A weighted score would let ten trivial `INFO`
+findings outvote one policy exclusion, which is exactly the behaviour a
+claims processor must not have. (`tests/test_validate.py::test_the_worst_finding_wins_not_the_count`)
+
+### The rules
+
+| Rule id | Checks | Severity | Policy ref |
+|---|---|---|---|
+| `required_field` | member id, provider, date, diagnosis, patient, MRN | WARN | §1 |
+| `patient_name_match` | same member on both documents | WARN | §1 |
+| `date_consistency` | same date of service | WARN | §1 |
+| `icd10_format` | code is well-formed ICD-10 | WARN | §6 |
+| `total_amount_consistency` | declared total == sum of items | REJECT | — |
+| `duplicate_billed_item` | same investigation billed twice | WARN | §2 |
+| `critical_lab_value` | value crosses the policy's critical bound | WARN | §4 |
+| `critical_flag_on_sheet` | sheet says CRIT, policy has no rule for it | WARN | §4 |
+| `icd10_matches_diagnosis` | coded code == classified code | WARN | §6 |
+| `coverage_exclusion` | item explicitly excluded | REJECT | §3 |
+| `unsupported_test` | item not supported by the diagnosis | WARN | §5 |
+
+The last three are the **M5/M6 seams**. They are wired in now so the
+contract is fixed early; they simply do not fire until the ICD stage
+supplies a code and the policy stage supplies a coverage map.
+
+Adding a rule never means editing the engine:
+
+```python
+engine = RuleEngine()
+engine.add_rule(my_new_rule)      # that's it
+```
+
+### Results — 100 claims, ruleset against ground truth
+
+```
+Decision accuracy: 0.9800
+```
+
+| Expected → Actual | Count |
+|---|---|
+| APPROVE → APPROVE | 90 |
+| REVIEW → REVIEW | 8 |
+| REJECT → APPROVE | 2 |
+
+The two errors are **both expected**: they are the `unsupported_test`
+and `coverage_exclusion` cases, which need M6's policy RAG to produce a
+REJECT. Today no rule knows what the policy excludes, so those claims
+are approved — correctly, given what the system knows.
+
+Rule hits match the injected anomalies exactly:
+
+| Rule | Hits | Anomalies injected |
+|---|---|---|
+| `patient_name_match` | 3 | 3 × patient_mismatch |
+| `critical_lab_value` | 2 | 2 × critical_value |
+| `required_field` | 2 | 2 × missing_field |
+| `date_consistency` | 1 | 1 × date_mismatch |
+
+### Two bugs this milestone found in the *generator*
+
+The ruleset scored 0.69 on its first run, and both causes were upstream —
+which is the argument for measuring the rules against ground truth
+separately from the extraction.
+
+**1. "Critical" meant two different things.** The lab sheet's `CRIT`
+stamp was computed as `value > high * 2` — a *statistical* outlier
+marker. The policy's critical list is a *clinical* threshold (glucose
+< 40 mg/dL). Conflating them sent 40 of 100 claims to review for no
+reason — and a review queue where everything is flagged is a review
+queue where nothing is.
+
+The sharpest example: the blanket rule stamped `CRIT` on a serum
+creatinine of **0.15 mg/dL**, because 0.15 < 0.6 × 0.5. Creatinine has
+no lower critical limit — a low creatinine just means a small patient.
+The fix moved the flag to use the policy's own critical-value table, so
+the sheet's flag and the insurer's list are consistent *by construction*.
+
+**2. Random generation could land in the critical range.** An ordinary
+claim could show a glucose of 37 mg/dL with nothing in its truth
+accounting for it — ground truth contradicting the document, the one
+thing this project promises never happens. Ordinary values are now
+pushed out of the critical band, and only the deliberate
+`critical_value` anomaly can produce one.
+
+### Running it
+
+```bash
+make validate-claims
+# or
+.venv/bin/python scripts/validate_claims.py --show C-0012
+```
+
+---
+
 ## Architecture
 
 ```
@@ -507,9 +648,9 @@ Benchmark table (filled in at M8):
 src/meddoc/
 ├── common/      config.py, logging.py, llm_client.py   <- M0 lives here
 ├── datagen/     synthetic claims, lab reports, policies
-├── ocr/         base.py, tesseract.py, easyocr.py, preprocess.py
-├── extract/     base.py, regex.py, llm_text.py, llm_vision.py, schemas.py
-├── validate/    rules.py, crosscheck.py
+├── ocr/         base.py, tesseract.py, easyocr_engine.py, preprocess.py, pdf.py
+├── extract/     regex_extractor.py, llm_extractor.py, schemas.py, evaluate.py
+├── validate/    rules.py, engine.py, schemas.py, validator.py
 ├── icd/         tfidf.py, embed.py, llm.py, train.py
 ├── rag/         chunk.py, index.py, answer.py
 ├── decision/    engine.py

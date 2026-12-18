@@ -243,12 +243,34 @@ class LabTest:
     aliases: tuple[str, ...] = field(default_factory=tuple)
 
     def flag_for(self, value: float) -> str:
-        """Return the H/L/N flag for a value, with critical-range detection."""
-        # Critical ranges: >2x upper or <0.5x lower bounds is a critical value.
-        if value > self.high * 2:
-            return "CRIT"
-        if value < self.low * 0.5:
-            return "CRIT"
+        """Return the H/L/N flag for a value, with critical-range detection.
+
+        The critical range is *not* a blanket multiplier. It is looked
+        up from the policy's critical-value table (:data:`CRITICAL_RULES`),
+        because "critical" is a clinical judgement, not a statistical
+        one:
+
+        * A blanket ``< low * 0.5`` rule stamped CRIT on a serum
+          creatinine of 0.15 mg/dL -- which is a perfectly ordinary
+          low-normal value -- because creatinine has no lower critical
+          limit. Low creatinine is not an emergency; it just means the
+          patient is small.
+        * A blanket ``> high * 2`` rule stamped CRIT on a ferritin of
+          600 ng/mL, which is odd but not a same-hour emergency.
+
+        A test with **no** policy rule never gets a CRIT flag; it gets
+        H or L, which is what a real lab sheet prints.
+
+        So the sheet's flag and the insurer's critical list are
+        consistent by construction, and the validation layer does not
+        have to guess which meaning of "critical" applies.
+        """
+        rule = CRITICAL_RULES_BY_TEST.get(self.name)
+        if rule is not None:
+            if rule.above is not None and value > rule.above:
+                return "CRIT"
+            if rule.below is not None and value < rule.below:
+                return "CRIT"
         if value > self.high:
             return "H"
         if value < self.low:

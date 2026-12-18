@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen
+.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen validate-claims
 
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
@@ -39,6 +39,9 @@ bench-ocr-fast:  ## Quick OCR benchmark on 10 documents, Tesseract only
 
 bench-extract:  ## Compare extractors (regex vs LLM) on field-level F1 (M3)
 	$(PY) scripts/bench_extract.py --limit 30
+
+validate-claims:  ## Run the M4 rule engine over the dataset
+	$(PY) scripts/validate_claims.py --out data/results/validation_summary.json
 
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) -m meddoc.pipeline

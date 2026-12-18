@@ -1,0 +1,26 @@
+{
+  "n_claims": 100,
+  "decisions": {
+    "APPROVE": 91,
+    "REVIEW": 8,
+    "REJECT": 1
+  },
+  "rule_hits": {
+    "patient_name_match": 3,
+    "critical_lab_value": 3,
+    "date_consistency": 1,
+    "required_field": 2
+  },
+  "severity_counts": {
+    "WARN": 8,
+    "REJECT": 1
+  },
+  "accuracy": 0.96,
+  "confusion": {
+    "APPROVE->APPROVE": 89,
+    "APPROVE->REVIEW": 1,
+    "REJECT->APPROVE": 2,
+    "REVIEW->REJECT": 1,
+    "REVIEW->REVIEW": 7
+  }
+}
