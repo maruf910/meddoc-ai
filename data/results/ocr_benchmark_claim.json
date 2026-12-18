@@ -1,0 +1,41 @@
+{
+  "config": {
+    "docs": 50,
+    "kind": "claim_form",
+    "source": "scan",
+    "engines": [
+      "tesseract"
+    ],
+    "variants": [
+      "raw",
+      "full"
+    ]
+  },
+  "elapsed_s": 56.51,
+  "rows": [
+    {
+      "engine": "tesseract",
+      "variant": "raw",
+      "docs": 50,
+      "cer": 0.1171,
+      "wer": 0.1811,
+      "p50_ms": 532.0,
+      "p95_ms": 731.2,
+      "mean_conf": 0.7702,
+      "words_per_doc": 64.3,
+      "failures": 0
+    },
+    {
+      "engine": "tesseract",
+      "variant": "full",
+      "docs": 50,
+      "cer": 0.0627,
+      "wer": 0.0878,
+      "p50_ms": 515.5,
+      "p95_ms": 605.1,
+      "mean_conf": 0.8615,
+      "words_per_doc": 56.1,
+      "failures": 0
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "config": {
+    "docs": 50,
+    "kind": "lab_report",
+    "source": "scan",
+    "engines": [
+      "easyocr"
+    ],
+    "variants": [
+      "raw",
+      "full"
+    ]
+  },
+  "elapsed_s": 1376.88,
+  "rows": [
+    {
+      "engine": "easyocr",
+      "variant": "raw",
+      "docs": 50,
+      "cer": 0.1494,
+      "wer": 0.2815,
+      "p50_ms": 10889.3,
+      "p95_ms": 12957.7,
+      "mean_conf": 0.8202,
+      "words_per_doc": 46.6,
+      "failures": 0
+    },
+    {
+      "engine": "easyocr",
+      "variant": "full",
+      "docs": 50,
+      "cer": 0.0704,
+      "wer": 0.2928,
+      "p50_ms": 11645.0,
+      "p95_ms": 15130.4,
+      "mean_conf": 0.7064,
+      "words_per_doc": 43.5,
+      "failures": 0
+    }
+  ]
+}

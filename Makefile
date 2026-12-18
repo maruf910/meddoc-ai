@@ -31,6 +31,12 @@ data:  ## Generate synthetic claims, lab reports and policies (M1+)
 validate-data:  ## Check dataset consistency and report OCR quality
 	$(PY) scripts/validate_dataset.py --ocr
 
+bench-ocr:  ## Benchmark OCR engines and print the CER/WER table (M2)
+	$(PY) scripts/bench_ocr.py --limit 50 --engines tesseract easyocr
+
+bench-ocr-fast:  ## Quick OCR benchmark on 10 documents, Tesseract only
+	$(PY) scripts/bench_ocr.py --limit 10 --engines tesseract --variants raw full
+
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) -m meddoc.pipeline
 

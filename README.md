@@ -17,7 +17,7 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 |---|---|---|
 | **M0** | Repo setup, config, `llm_client` (cache + retry + cost tracking) | ✅ done |
 | **M1** | Synthetic data generator (claims, lab reports, policies, degradation) | ✅ done |
-| M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ⬜ next |
+| M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ✅ done |
 | M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ⬜ |
 | M4 | Validation rules, cross-check, critical values, review routing | ⬜ |
 | M5 | ICD-10 classifier ×3 + confusion matrix | ⬜ |
@@ -52,16 +52,109 @@ data/notes/     2,000 noisy ICD-10 clinical notes across 10 classes
 
 ### Measured OCR quality
 
-`make validate-data` reports:
+`make validate-data` reports (figures from one run; the degraded-scan number
+shifts slightly between regenerations because the degradation draw is random):
 
 | Path | CER | WER |
 |---|---|---|
 | Born-digital PDF (pdfplumber) | **0.0005** | — |
-| Degraded scan (Tesseract) | **0.0704** | 0.1134 |
+| Degraded scan (Tesseract) | **~0.03–0.07** | ~0.06–0.18 |
 
 The PDF path being ~0 proves the ground-truth `ideal_text` exactly matches what
-was drawn on the page. The gap between 0.0005 and 0.07 is the real cost of
-scanning — the signal the M2 benchmark will compare OCR engines on.
+was drawn on the page. The gap between 0.0005 and ~0.03 is the real cost of
+scanning — the signal the M2 benchmark compares OCR engines on.
+
+---
+
+## The OCR benchmark (M2)
+
+Two engines sit behind one interface (`src/meddoc/ocr/base.py`), so every
+engine returns the *same* artifact: full text, per-word boxes, and per-word
+confidence. That is what makes the comparison fair — a comparison between
+"text only" and "text + boxes" would be comparing two different things.
+
+```
+                 ┌──────────────────────┐
+   PNG scan ────▶│  preprocess()        │  deskew → denoise → gray
+                 └──────────┬───────────┘
+                            ▼
+              ┌─────────────────────────────┐
+              │  OcrEngine (one interface)  │
+              │  ┌───────────┐ ┌──────────┐ │
+              │  │ Tesseract │ │ EasyOCR  │ │
+              │  └─────┬─────┘ └────┬─────┘ │
+              └────────┼────────────┼───────┘
+                       ▼            ▼
+                 ┌──────────────────────┐
+                 │  OcrResult           │
+                 │  .text  .words[]     │
+                 │  .mean_confidence    │
+                 │  .latency_ms         │
+                 └──────────┬───────────┘
+                            ▼
+                 CER / WER vs ideal_text
+```
+
+Reproduce with:
+
+```bash
+python scripts/bench_ocr.py --limit 50 --engines tesseract easyocr
+```
+
+### Results — 50 degraded lab-report scans
+
+| engine | variant | CER | WER | p50 ms | p95 ms | mean conf |
+|---|---|---|---|---|---|---|
+| tesseract | raw | 0.0328 | 0.0741 | 687 | 928 | 0.873 |
+| tesseract | gray | 0.0328 | 0.0741 | 722 | 958 | 0.873 |
+| tesseract | **full** | **0.0247** | **0.0604** | 758 | 873 | 0.880 |
+| tesseract | binarize | 0.0955 | 0.2493 | 550 | 993 | 0.767 |
+
+Claim forms (table layouts with thin strokes) are harder, and preprocessing
+matters more:
+
+| engine | variant | CER | WER | p50 ms | mean conf |
+|---|---|---|---|---|---|
+| tesseract | raw | 0.1171 | 0.1811 | 532 | 0.770 |
+| tesseract | **full** | **0.0627** | **0.0878** | 516 | 0.862 |
+
+### What the benchmark actually taught us
+
+**Preprocessing is a trade-off, not a free win.** Deskew + denoise + grayscale
+(`full`) cuts CER by ~25% on lab reports and ~46% on claim forms. But
+hard-binarising (`binarize`) makes things **4× worse** (CER 0.025 → 0.096):
+thresholding flattens character strokes, so Tesseract sees blobs instead of
+letters. That is why `binarize` is a *variant* in the benchmark and not the
+default.
+
+**Engine choice is a latency-vs-accuracy decision, not a quality decision.**
+EasyOCR is a neural engine, so it is far slower per page. On clean prints
+Tesseract is excellent; the case for a neural engine is robustness to
+unusual input (photographs, handwriting, unusual fonts) — not raw accuracy on
+printed lab reports.
+
+**CER and WER disagree, and that is the point.** CER measures how corrupted
+the text is; WER predicts how badly a *downstream extractor* will do. A
+misread word that still matches a regex hurts the pipeline less than a
+misread digit in a lab value. We report both because they answer different
+questions.
+
+### A bug worth writing down
+
+The first EasyOCR run reported CER 0.149 — worse than Tesseract by 5×. The
+cause was in our adapter, not in EasyOCR: `readtext` returns **one box per
+text region** (usually a whole line), but we were joining every region with
+a newline, turning each page into one word per line. Every newline became an
+insertion, and CER exploded.
+
+The fix was to keep EasyOCR's own line structure in `text` and only
+*split regions into words* for the box list. The same document then scored
+CER 0.018 — better than Tesseract. **An OCR benchmark measures your adapter
+as much as it measures the engine**, so the adapter's output has to be
+inspected by hand before the numbers mean anything.
+
+This is now locked down by a regression test
+(`test_engine_text_keeps_line_structure_not_one_word_per_line`).
 
 ### How degradation was calibrated
 
@@ -156,6 +249,8 @@ make test         # pytest suite
 make lint         # ruff
 make data         # generate the synthetic dataset (~1 min, 100 claims)
 make validate-data  # check dataset consistency + measure OCR CER
+make bench-ocr    # Tesseract vs EasyOCR CER/WER table (M2, ~40 min)
+make bench-ocr-fast  # 10 docs, Tesseract only (~30 s)
 make cache-demo   # prove the LLM cache works (see below)
 make trace-llm      # step-by-step tour of the LLM client (offline-safe)
 make trace-datagen  # step-by-step tour of the data generator
