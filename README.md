@@ -157,8 +157,23 @@ make lint         # ruff
 make data         # generate the synthetic dataset (~1 min, 100 claims)
 make validate-data  # check dataset consistency + measure OCR CER
 make cache-demo   # prove the LLM cache works (see below)
+make trace-llm      # step-by-step tour of the LLM client (offline-safe)
+make trace-datagen  # step-by-step tour of the data generator
 make all          # data → pipeline → evaluation (available from M10)
 ```
+
+### Reading the code
+
+Two guided traces run the real code and narrate what happens at each step.
+Both work offline (no API key needed):
+
+```bash
+make trace-llm      # LLMClient: cache key -> cache miss -> API -> cache hit
+make trace-datagen  # catalog -> claim -> anomaly -> PDF render -> degradation
+```
+
+`trace-llm` ends with a measured **668x** speedup on the cached call and a
+real cost figure (`$0.0021` for 412 in / 58 out tokens).
 
 ### M0: the LLM cache demo
 

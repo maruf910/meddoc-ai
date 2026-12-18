@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo
+.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen
 
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
@@ -44,6 +44,12 @@ cache-stats:  ## Show LLM cache size and usage
 
 cache-demo:  ## Demonstrate the LLM cache (works offline via a stub transport)
 	$(PY) scripts/m0_cache_demo.py
+
+trace-llm:  ## Step-by-step tour of the LLM client (offline-safe)
+	$(PY) scripts/trace_llm_client.py
+
+trace-datagen:  ## Step-by-step tour of the data generator
+	$(PY) scripts/trace_datagen.py
 
 clean:  ## Remove caches and build artifacts
 	rm -rf .pytest_cache .ruff_cache .mypy_cache **/__pycache__ ./*.egg-info
