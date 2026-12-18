@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint fmt typecheck data pipeline eval all clean cache-stats cache-demo
+.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo
 
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
@@ -27,6 +27,9 @@ typecheck:  ## Type-check with mypy (optional)
 
 data:  ## Generate synthetic claims, lab reports and policies (M1+)
 	$(PY) -m meddoc.datagen.generate
+
+validate-data:  ## Check dataset consistency and report OCR quality
+	$(PY) scripts/validate_dataset.py --ocr
 
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) -m meddoc.pipeline

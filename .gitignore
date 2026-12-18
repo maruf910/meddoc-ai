@@ -16,7 +16,11 @@ venv/
 data/pdf/*
 data/scans/*
 data/truth/*
+data/policies/*
+data/notes/*
+data/dataset_summary.json
 !data/**/.gitkeep
+!data/samples/
 
 # LLM disk cache
 .cache/

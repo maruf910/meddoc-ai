@@ -11,6 +11,7 @@ cache/retry/cost machinery work offline.
 
 from __future__ import annotations
 
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -50,7 +51,12 @@ class _StubSDK:
 
 def main() -> int:
     configure_logging("INFO")
-    client = LLMClient(cache_dir=REPO_ROOT / ".cache" / "llm")
+    # Use a dedicated demo cache so the run always starts from a clean miss and
+    # demonstrates the miss -> hit transition every time.
+    demo_cache = REPO_ROOT / ".cache" / "demo"
+    if demo_cache.exists():
+        shutil.rmtree(demo_cache)
+    client = LLMClient(cache_dir=demo_cache)
 
     if not client.api_key:
         print("! ANTHROPIC_API_KEY not set -> using offline stub transport\n")

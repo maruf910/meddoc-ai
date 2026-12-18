@@ -1,0 +1,142 @@
+{
+  "claim_id": "C-0001",
+  "lab_report": {
+    "doc_id": "lab_0001",
+    "kind": "lab_report",
+    "patient": "Jean Warren",
+    "mrn": "MRN478998",
+    "report_date": "2026-04-25",
+    "layout": "plain",
+    "provider": "Sunrise Family Clinic",
+    "results": [
+      {
+        "test": "Random Glucose",
+        "value": 83.0,
+        "unit": "mg/dL",
+        "flag": "N",
+        "reference_low": 70.0,
+        "reference_high": 140.0
+      },
+      {
+        "test": "Complete Blood Count",
+        "value": 15.1,
+        "unit": "g/dL",
+        "flag": "N",
+        "reference_low": 12.0,
+        "reference_high": 16.0
+      },
+      {
+        "test": "Serum Urea",
+        "value": 13.3,
+        "unit": "mg/dL",
+        "flag": "N",
+        "reference_low": 7.0,
+        "reference_high": 20.0
+      },
+      {
+        "test": "Serum Sodium",
+        "value": 142.6,
+        "unit": "mmol/L",
+        "flag": "N",
+        "reference_low": 135.0,
+        "reference_high": 145.0
+      },
+      {
+        "test": "C-Reactive Protein",
+        "value": 4.4,
+        "unit": "mg/L",
+        "flag": "N",
+        "reference_low": 0.0,
+        "reference_high": 5.0
+      },
+      {
+        "test": "ESR",
+        "value": 33.0,
+        "unit": "mm/hr",
+        "flag": "H",
+        "reference_low": 0.0,
+        "reference_high": 20.0
+      },
+      {
+        "test": "Serum Ferritin",
+        "value": 84.6,
+        "unit": "ng/mL",
+        "flag": "N",
+        "reference_low": 20.0,
+        "reference_high": 250.0
+      },
+      {
+        "test": "H. Pylori Stool Antigen",
+        "value": 0.0,
+        "unit": "",
+        "flag": "N",
+        "reference_low": 0.0,
+        "reference_high": 0.0
+      },
+      {
+        "test": "Urinalysis",
+        "value": 0.0,
+        "unit": "",
+        "flag": "N",
+        "reference_low": 0.0,
+        "reference_high": 0.0
+      },
+      {
+        "test": "Urine Culture",
+        "value": 82275.0,
+        "unit": "CFU/mL",
+        "flag": "N",
+        "reference_low": 0.0,
+        "reference_high": 100000.0
+      },
+      {
+        "test": "Vitamin B12",
+        "value": 752.0,
+        "unit": "pg/mL",
+        "flag": "N",
+        "reference_low": 200.0,
+        "reference_high": 900.0
+      }
+    ]
+  },
+  "claim_form": {
+    "doc_id": "claim_0001",
+    "kind": "claim_form",
+    "claim_id": "C-0001",
+    "patient": "Jean Warren",
+    "member_id": "MEM480047",
+    "claim_date": "2026-04-25",
+    "provider": "Sunrise Family Clinic",
+    "diagnosis_text": "Urinary tract infection",
+    "icd10_code": "N39",
+    "billed_items": [
+      {
+        "code": "LAB-CBC",
+        "name": "Complete Blood Count",
+        "amount": 832.26
+      },
+      {
+        "code": "LAB-UA",
+        "name": "Urinalysis",
+        "amount": 618.94
+      }
+    ]
+  },
+  "anomalies": [],
+  "expected_decision": "APPROVE",
+  "expected_icd10": "N39",
+  "expected_coverage": true,
+  "notes": "",
+  "ideal_text": {
+    "lab_report": "Emirates General Diagnostics Laboratory\nDepartment of Pathology & Clinical Chemistry\nPatient: Jean Warren\nMRN: MRN478998\nReport Date: 2026-04-25\nOrdering Provider: Sunrise Family Clinic\nRESULTS\nRandom Glucose: 83 mg/dL   Flag: N\nComplete Blood Count: 15.1 g/dL   Flag: N\nSerum Urea: 13.3 mg/dL   Flag: N\nSerum Sodium: 142.6 mmol/L   Flag: N\nC-Reactive Protein: 4.4 mg/L   Flag: N\nESR: 33 mm/hr   Flag: H\nSerum Ferritin: 84.6 ng/mL   Flag: N\nH. Pylori Stool Antigen: Negative   Flag: N\nUrinalysis: Negative   Flag: N\nUrine Culture: 82275 CFU/mL   Flag: N\nVitamin B12: 752 pg/mL   Flag: N\nElectronically verified. Results released by the laboratory director.\nAll results are reported in SI units unless otherwise stated. Reference ranges are derived from the laboratory's current analytical method and apply to adults aged 18 years and over. Pediatric reference intervals differ and are not covered by this report. Please contact the laboratory on +971 4 000 0000 with any query that relates to patient identification, sample integrity or the interpretation of a result.\nAuthorised by: Dr. H. Al Mansouri, Consultant Pathologist & Laboratory Director. Reviewed by: S. Kulkarni, Senior Biomedical Scientist.",
+    "claim_form": "Sahala Health Insurance Company\nOutpatient Claim Form - Member Copy\nClaim ID: C-0001\nClaim Date: 2026-04-25\nMember Name: Jean Warren\nMember ID: MEM480047\nProvider: Sunrise Family Clinic\nDIAGNOSIS\nUrinary tract infection\nBILLED ITEMS\nItem Code Description Amount (AED)\nLAB-CBC Complete Blood Count 832.26\nLAB-UA Urinalysis 618.94\nTotal Claim Amount (AED): 1451.20"
+  },
+  "scan_files": {
+    "lab_report": "lab_0001.png",
+    "claim_form": "claim_0001.png"
+  },
+  "pdf_files": {
+    "lab_report": "lab_0001.pdf",
+    "claim_form": "claim_0001.pdf"
+  }
+}

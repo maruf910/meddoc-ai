@@ -16,16 +16,83 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | Milestone | Scope | Status |
 |---|---|---|
 | **M0** | Repo setup, config, `llm_client` (cache + retry + cost tracking) | ✅ done |
-| M1 | Synthetic data generator (claims, lab reports, policies, degradation) | ⬜ next |
-| M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ⬜ |
+| **M1** | Synthetic data generator (claims, lab reports, policies, degradation) | ✅ done |
+| M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ⬜ next |
 | M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ⬜ |
 | M4 | Validation rules, cross-check, critical values, review routing | ⬜ |
 | M5 | ICD-10 classifier ×3 + confusion matrix | ⬜ |
 | M6 | Policy RAG with citations | ⬜ |
 | M7 | Decision engine + end-to-end pipeline | ⬜ |
 | M8 | Evaluation harness + benchmark report | ⬜ |
-| M9 | FastAPI + Streamlit | ⬜ |
+| M9 | FastAPI + Streamlit (preview after M3) | ⬜ |
 | M10 | Docker + `make all` + README polish | ⬜ |
+
+---
+
+## The dataset (M1)
+
+`make data` generates, from a single seed, the entire corpus:
+
+```
+data/pdf/       100 claim forms + 100 lab reports (born-digital PDF)
+data/scans/     200 degraded PNG scans (+ 200 clean references)
+data/truth/     100 ground-truth JSON files
+data/policies/  24 policy sections (10 diagnoses x covered/excluded + general)
+data/notes/     2,000 noisy ICD-10 clinical notes across 10 classes
+```
+
+| Property | Value |
+|---|---|
+| Claims | 100 (lab report + claim form each) |
+| Lab layouts | `plain` 38, `table` 28, `two_column` 34 |
+| Expected decisions | APPROVE 90, REVIEW 8, REJECT 2 |
+| Injected anomalies | patient mismatch 3, missing field 2, critical value 2, date mismatch 1, unsupported test 1, coverage exclusion 1 |
+| ICD-10 classes | 10 (E11, I10, J20, D50, J45, N39, K29, M54, E78, F41) |
+| Reproducibility | byte-identical output for a given seed |
+
+### Measured OCR quality
+
+`make validate-data` reports:
+
+| Path | CER | WER |
+|---|---|---|
+| Born-digital PDF (pdfplumber) | **0.0005** | — |
+| Degraded scan (Tesseract) | **0.0704** | 0.1134 |
+
+The PDF path being ~0 proves the ground-truth `ideal_text` exactly matches what
+was drawn on the page. The gap between 0.0005 and 0.07 is the real cost of
+scanning — the signal the M2 benchmark will compare OCR engines on.
+
+### How degradation was calibrated
+
+Each degradation factor was measured **in isolation** against Tesseract CER
+before the profiles were fixed:
+
+| Factor | CER impact | Verdict |
+|---|---|---|
+| Noise (sigma 20) | 0.00 → **0.135** | dominant — carries most of the severity |
+| Noise (sigma 30) | 0.00 → **0.153** | dominant |
+| Rotation (3 deg) | 0.00 → **0.002** | Tesseract is robust; minor |
+| Gaussian blur (5) | 0.00 → **0.000** | negligible |
+| JPEG q40 | 0.027 → **0.027** | negligible |
+
+This is why the generator scales noise hardest: applying every factor equally
+would have produced scans that Tesseract reads perfectly, and the benchmark
+would have had nothing to measure.
+
+### Anomalies drive the expected decision
+
+Ground truth is never hand-labelled. A defect is injected, and the defect
+*determines* the expected decision, so the two can never contradict:
+
+| Injected defect | Expected decision |
+|---|---|
+| patient / date mismatch, missing field, critical lab value | REVIEW |
+| billed test excluded for the diagnosis | REJECT |
+| none | APPROVE |
+
+`make validate-data` asserts this invariant across all 100 claims
+(0 problems).
 
 ---
 
@@ -87,6 +154,8 @@ cp .env.example .env && $EDITOR .env
 ```bash
 make test         # pytest suite
 make lint         # ruff
+make data         # generate the synthetic dataset (~1 min, 100 claims)
+make validate-data  # check dataset consistency + measure OCR CER
 make cache-demo   # prove the LLM cache works (see below)
 make all          # data → pipeline → evaluation (available from M10)
 ```
