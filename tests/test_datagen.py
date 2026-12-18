@@ -147,7 +147,10 @@ def test_lab_results_use_known_tests_and_valid_flags(small_dataset: tuple[Path, 
         for result in truth["lab_report"]["results"]:
             assert result["test"] in LAB_TESTS_BY_NAME
             assert result["flag"] in valid_flags
-            assert isinstance(result["value"], (int, float))
+            # The value is the *display string* (what the page shows),
+            # so it is a str. A qualitative test shows "Negative".
+            assert isinstance(result["value"], str)
+            assert result["value"]
 
 
 def test_flags_are_consistent_with_reference_ranges(small_dataset: tuple[Path, dict]) -> None:
@@ -157,12 +160,18 @@ def test_flags_are_consistent_with_reference_ranges(small_dataset: tuple[Path, d
         for result in truth["lab_report"]["results"]:
             test = LAB_TESTS_BY_NAME[result["test"]]
             if test.high > test.low and result["flag"] in {"N", "H", "L"}:
+                # Qualitative tests have no number, so there is no range to
+                # check -- their value is a word like "Negative".
+                try:
+                    value = float(result["value"])
+                except ValueError:
+                    continue
                 if result["flag"] == "H":
-                    assert result["value"] > test.high
+                    assert value > test.high
                 elif result["flag"] == "L":
-                    assert result["value"] < test.low
+                    assert value < test.low
                 else:
-                    assert test.low <= result["value"] <= test.high
+                    assert test.low <= value <= test.high
 
 
 # --- ICD notes ---------------------------------------------------------------

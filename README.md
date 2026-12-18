@@ -18,7 +18,7 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | **M0** | Repo setup, config, `llm_client` (cache + retry + cost tracking) | ✅ done |
 | **M1** | Synthetic data generator (claims, lab reports, policies, degradation) | ✅ done |
 | M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ✅ done |
-| M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ⬜ |
+| M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ✅ done |
 | M4 | Validation rules, cross-check, critical values, review routing | ⬜ |
 | M5 | ICD-10 classifier ×3 + confusion matrix | ⬜ |
 | M6 | Policy RAG with citations | ⬜ |
@@ -156,6 +156,135 @@ inspected by hand before the numbers mean anything.
 This is now locked down by a regression test
 (`test_engine_text_keeps_line_structure_not_one_word_per_line`).
 
+---
+
+## The extraction benchmark (M3)
+
+Three extractors, one output contract, so the comparison is fair:
+
+```
+                  ┌──────────────────────────────┐
+   OCR text ─────▶│  regex extractor             │  label-anchored patterns
+                  │  (deterministic, instant)    │
+                  └───────────────┬──────────────┘
+                                  │
+   OCR text ─────▶┌───────────────▼──────────────┐
+                  │  LLM-text extractor          │  text LLM + Pydantic schema
+                  └───────────────┬──────────────┘
+                                  │            all three return
+   scan image ───▶┌───────────────▼──────────────┐  ExtractedLab /
+                  │  LLM-vision extractor         │  ExtractedClaim
+                  └───────────────┬──────────────┘
+                                  ▼
+                    field-level P/R/F1 vs truth
+```
+
+Reproduce with:
+
+```bash
+python scripts/bench_extract.py --limit 30
+```
+
+### Results — 30 degraded claims, Tesseract OCR
+
+| extractor | micro F1 | macro F1 | ms/doc | $/doc |
+|---|---|---|---|---|
+| regex | 0.7521 | 0.6735 | 0.1 | 0.000000 |
+| LLM-text | *needs `ANTHROPIC_API_KEY`* | | | |
+| LLM-vision | *needs `ANTHROPIC_API_KEY`* | | | |
+
+The regex baseline is the reference point. Everything an LLM adds has to
+be measured against "a regex over the same OCR text", not against nothing.
+
+### Where regex breaks, and why it matters
+
+The regex extractor scores **0.9997 micro-F1 on clean text** and **0.7521
+on OCR output**. That 25-point drop is entirely caused by OCR damage, and
+each cause was found by looking at the actual OCR text:
+
+| What OCR does | Example | Effect |
+|---|---|---|
+| Drops the colon | `Patient: Jean Warren` → `Patient Jean Warren` | label pattern matches **nothing** |
+| Merges two columns | `Patient X` + `MRN Y` → `Patient X MRN Y` | one field swallows the next |
+| Renders table rules | `LAB-CBC Complete Blood Count \| 832.26` | code/name/amount split |
+| Confuses glyphs | `Member ID` → `Member 1D` | id field never found |
+| Mangles a header row | `Item Code Description Amount` → `[WemGode [oescmuon` | header not skipped |
+
+Two of these deserve calling out, because they are the classic
+"passes in tests, fails in production" failures:
+
+**A pattern that requires the colon matches nothing on OCR text.** The
+unit test uses the clean string and passes; the pipeline sees OCR output
+and every field comes back empty. The fix is to make the separator
+optional -- and the regression test has to use *OCR-shaped* input, not
+clean input.
+
+**"Patient" matches inside "Outpatient".** The claim form's header line
+is `Outpatient Claim Form - Member Copy`, so a case-insensitive
+`Patient` pattern matched it and returned the header as the patient's
+name. The fix is a `\b` word boundary.
+
+### The ground truth had to be fixed too
+
+Scoring the extractor honestly meant the ground truth had to be honest.
+The truth schema stored `value` as a `float`, but qualitative tests
+(urinalysis, chest X-ray) have no number on the sheet -- the page says
+`Negative`. So the truth said `0.0` for a document that said "Negative",
+and the ground truth contradicted the page it described.
+
+The fix: the truth now stores the **display string** exactly as printed
+(`"83"`, `"13.4"`, `"Negative"`), and a single `format_value()` function
+in the catalog is the only place that decides how a value is printed.
+The generator and the renderer both call it, so they cannot disagree.
+
+> A synthetic dataset is only useful if the labels are derived from the
+> documents, not written next to them. Every bug in this section was a
+> case where the two had drifted apart.
+
+### How extraction is scored
+
+`meddoc/extract/evaluate.py` scores field by field, with rules that
+match how a human reader would judge the page:
+
+* **Numbers compare numerically** -- `"83"` and `"83.0"` match; `"83"`
+  and `"84"` do not. A near-miss on a lab value is a clinical error.
+* **Dates parse to ISO**, so `25/04/2026` and `2026-04-25` match.
+* **Names compare case- and punctuation-insensitively** -- "Al-Mansouri"
+  and "Al Mansouri" are the same person.
+* **Lists match as sets, not sequences** -- the order of results on a
+  page is not meaningful, and penalising a different reading order would
+  unfairly penalise the LLM extractors.
+
+Two averages are reported because they answer different questions.
+**Micro-F1** weights each field by how often it occurs, so it answers
+"will this pipeline work in production". **Macro-F1** weights every field
+equally, so it answers "is any field systematically broken" -- a field
+that appears on 2 of 100 documents still counts fully.
+
+### The LLM extractors
+
+Both LLM extractors are implemented and unit-tested offline (with a stub
+client), and run for real as soon as `ANTHROPIC_API_KEY` is set:
+
+* `LlmTextExtractor` sends the OCR text.
+* `LlmVisionExtractor` sends the base64 scan image.
+
+Three design decisions are worth defending:
+
+1. **Every field is optional (`None` when absent).** A medical
+   extractor must be able to say "I could not read this". The prompt
+   says so explicitly, because the schema alone does not stop a model
+   from inventing a plausible value -- and a hallucinated lab value is
+   the most dangerous failure mode in this pipeline.
+2. **The output is schema-validated.** A malformed response is routed
+   to human review with the validation error attached, never silently
+   accepted.
+3. **A bad row does not kill the whole extraction.** The payload schema
+   types its lists loosely so one malformed result row is skipped rather
+   than failing the entire document.
+
+---
+
 ### How degradation was calibrated
 
 Each degradation factor was measured **in isolation** against Tesseract CER
@@ -251,6 +380,7 @@ make data         # generate the synthetic dataset (~1 min, 100 claims)
 make validate-data  # check dataset consistency + measure OCR CER
 make bench-ocr    # Tesseract vs EasyOCR CER/WER table (M2, ~40 min)
 make bench-ocr-fast  # 10 docs, Tesseract only (~30 s)
+make bench-extract  # regex vs LLM extractors, field-level F1 (M3)
 make cache-demo   # prove the LLM cache works (see below)
 make trace-llm      # step-by-step tour of the LLM client (offline-safe)
 make trace-datagen  # step-by-step tour of the data generator

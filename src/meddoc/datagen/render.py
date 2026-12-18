@@ -122,12 +122,11 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 def _fmt_value(result: LabResult) -> str:
-    """Format a numeric value the way a lab sheet would."""
-    if result.unit == "":
-        return "Negative" if result.value == 0 else str(result.value)
-    if float(result.value).is_integer():
-        return f"{int(result.value)}"
-    return f"{result.value:g}"
+    """Format a value the way a lab sheet would.
+
+    The truth already stores the display string, so this just returns it.
+    """
+    return result.value
 
 
 def _lab_table(

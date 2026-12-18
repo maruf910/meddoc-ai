@@ -37,6 +37,9 @@ bench-ocr:  ## Benchmark OCR engines and print the CER/WER table (M2)
 bench-ocr-fast:  ## Quick OCR benchmark on 10 documents, Tesseract only
 	$(PY) scripts/bench_ocr.py --limit 10 --engines tesseract --variants raw full
 
+bench-extract:  ## Compare extractors (regex vs LLM) on field-level F1 (M3)
+	$(PY) scripts/bench_extract.py --limit 30
+
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) -m meddoc.pipeline
 

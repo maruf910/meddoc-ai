@@ -1,0 +1,1255 @@
+{
+  "config": {
+    "documents": 30,
+    "ocr_engine": "tesseract",
+    "extractors": [
+      "regex"
+    ]
+  },
+  "rows": [
+    {
+      "extractor": "regex",
+      "documents": 30,
+      "micro_f1": 0.7521,
+      "macro_f1": 0.6735,
+      "avg_latency_ms": 0.06,
+      "cost_usd_total": 0.0,
+      "cost_usd_per_doc": 0.0,
+      "errors": 0
+    }
+  ],
+  "per_field": {
+    "regex": {
+      "lab.patient": {
+        "field": "lab.patient",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 30,
+        "true_positives": 30,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.mrn": {
+        "field": "lab.mrn",
+        "precision": 1.0,
+        "recall": 0.9667,
+        "f1": 0.9831,
+        "support": 30,
+        "true_positives": 29,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "lab.report_date": {
+        "field": "lab.report_date",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 30,
+        "true_positives": 30,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.provider": {
+        "field": "lab.provider",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 30,
+        "true_positives": 30,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Complete Blood Count].value": {
+        "field": "lab.result[Complete Blood Count].value",
+        "precision": 1.0,
+        "recall": 0.5517,
+        "f1": 0.7111,
+        "support": 29,
+        "true_positives": 16,
+        "false_positives": 0,
+        "false_negatives": 13
+      },
+      "lab.result[Complete Blood Count].unit": {
+        "field": "lab.result[Complete Blood Count].unit",
+        "precision": 1.0,
+        "recall": 0.5517,
+        "f1": 0.7111,
+        "support": 29,
+        "true_positives": 16,
+        "false_positives": 0,
+        "false_negatives": 13
+      },
+      "lab.result[Complete Blood Count].flag": {
+        "field": "lab.result[Complete Blood Count].flag",
+        "precision": 1.0,
+        "recall": 0.5517,
+        "f1": 0.7111,
+        "support": 29,
+        "true_positives": 16,
+        "false_positives": 0,
+        "false_negatives": 13
+      },
+      "lab.result[Lipid Profile].value": {
+        "field": "lab.result[Lipid Profile].value",
+        "precision": 1.0,
+        "recall": 0.5455,
+        "f1": 0.7059,
+        "support": 11,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Lipid Profile].unit": {
+        "field": "lab.result[Lipid Profile].unit",
+        "precision": 1.0,
+        "recall": 0.5455,
+        "f1": 0.7059,
+        "support": 11,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Lipid Profile].flag": {
+        "field": "lab.result[Lipid Profile].flag",
+        "precision": 1.0,
+        "recall": 0.5455,
+        "f1": 0.7059,
+        "support": 11,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Serum Ferritin].value": {
+        "field": "lab.result[Serum Ferritin].value",
+        "precision": 1.0,
+        "recall": 0.3,
+        "f1": 0.4615,
+        "support": 10,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[Serum Ferritin].unit": {
+        "field": "lab.result[Serum Ferritin].unit",
+        "precision": 1.0,
+        "recall": 0.3,
+        "f1": 0.4615,
+        "support": 10,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[Serum Ferritin].flag": {
+        "field": "lab.result[Serum Ferritin].flag",
+        "precision": 1.0,
+        "recall": 0.3,
+        "f1": 0.4615,
+        "support": 10,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[Serum Iron].value": {
+        "field": "lab.result[Serum Iron].value",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "lab.result[Serum Iron].unit": {
+        "field": "lab.result[Serum Iron].unit",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "lab.result[Serum Iron].flag": {
+        "field": "lab.result[Serum Iron].flag",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "lab.result[Liver Function Test].value": {
+        "field": "lab.result[Liver Function Test].value",
+        "precision": 1.0,
+        "recall": 0.2727,
+        "f1": 0.4286,
+        "support": 11,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 8
+      },
+      "lab.result[Liver Function Test].unit": {
+        "field": "lab.result[Liver Function Test].unit",
+        "precision": 0.6667,
+        "recall": 0.1818,
+        "f1": 0.2857,
+        "support": 11,
+        "true_positives": 2,
+        "false_positives": 1,
+        "false_negatives": 9
+      },
+      "lab.result[Liver Function Test].flag": {
+        "field": "lab.result[Liver Function Test].flag",
+        "precision": 1.0,
+        "recall": 0.2727,
+        "f1": 0.4286,
+        "support": 11,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 8
+      },
+      "lab.result[H. Pylori Stool Antigen].value": {
+        "field": "lab.result[H. Pylori Stool Antigen].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[H. Pylori Stool Antigen].unit": {
+        "field": "lab.result[H. Pylori Stool Antigen].unit",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[H. Pylori Stool Antigen].flag": {
+        "field": "lab.result[H. Pylori Stool Antigen].flag",
+        "precision": 1.0,
+        "recall": 0.2727,
+        "f1": 0.4286,
+        "support": 11,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 8
+      },
+      "lab.result[Urinalysis].value": {
+        "field": "lab.result[Urinalysis].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Urinalysis].unit": {
+        "field": "lab.result[Urinalysis].unit",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Urinalysis].flag": {
+        "field": "lab.result[Urinalysis].flag",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 12,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Vitamin D].value": {
+        "field": "lab.result[Vitamin D].value",
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714,
+        "support": 10,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Vitamin D].unit": {
+        "field": "lab.result[Vitamin D].unit",
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714,
+        "support": 10,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Vitamin D].flag": {
+        "field": "lab.result[Vitamin D].flag",
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714,
+        "support": 10,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "claim.claim_id": {
+        "field": "claim.claim_id",
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1": 0.9655,
+        "support": 30,
+        "true_positives": 28,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "claim.claim_date": {
+        "field": "claim.claim_date",
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1": 0.9655,
+        "support": 30,
+        "true_positives": 28,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "claim.patient": {
+        "field": "claim.patient",
+        "precision": 0.9667,
+        "recall": 0.9667,
+        "f1": 0.9667,
+        "support": 30,
+        "true_positives": 29,
+        "false_positives": 1,
+        "false_negatives": 1
+      },
+      "claim.member_id": {
+        "field": "claim.member_id",
+        "precision": 1.0,
+        "recall": 0.4667,
+        "f1": 0.6364,
+        "support": 30,
+        "true_positives": 14,
+        "false_positives": 0,
+        "false_negatives": 16
+      },
+      "claim.provider": {
+        "field": "claim.provider",
+        "precision": 0.9667,
+        "recall": 0.9667,
+        "f1": 0.9667,
+        "support": 30,
+        "true_positives": 29,
+        "false_positives": 1,
+        "false_negatives": 1
+      },
+      "claim.diagnosis_text": {
+        "field": "claim.diagnosis_text",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 30,
+        "true_positives": 30,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.total_amount": {
+        "field": "claim.total_amount",
+        "precision": 0.9667,
+        "recall": 0.9667,
+        "f1": 0.9667,
+        "support": 30,
+        "true_positives": 29,
+        "false_positives": 1,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-HPY].name": {
+        "field": "claim.item[LAB-HPY].name",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 4,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "claim.item[LAB-HPY].amount": {
+        "field": "claim.item[LAB-HPY].amount",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 4,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "claim.item[LAB-CBC].name": {
+        "field": "claim.item[LAB-CBC].name",
+        "precision": 0.95,
+        "recall": 0.7308,
+        "f1": 0.8261,
+        "support": 26,
+        "true_positives": 19,
+        "false_positives": 1,
+        "false_negatives": 7
+      },
+      "claim.item[LAB-CBC].amount": {
+        "field": "claim.item[LAB-CBC].amount",
+        "precision": 0.95,
+        "recall": 0.7308,
+        "f1": 0.8261,
+        "support": 26,
+        "true_positives": 19,
+        "false_positives": 1,
+        "false_negatives": 7
+      },
+      "claim.item[LAB-LFT].name": {
+        "field": "claim.item[LAB-LFT].name",
+        "precision": 1.0,
+        "recall": 0.7143,
+        "f1": 0.8333,
+        "support": 7,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "claim.item[LAB-LFT].amount": {
+        "field": "claim.item[LAB-LFT].amount",
+        "precision": 1.0,
+        "recall": 0.7143,
+        "f1": 0.8333,
+        "support": 7,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "lab.result[Random Glucose].value": {
+        "field": "lab.result[Random Glucose].value",
+        "precision": 1.0,
+        "recall": 0.625,
+        "f1": 0.7692,
+        "support": 8,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "lab.result[Random Glucose].unit": {
+        "field": "lab.result[Random Glucose].unit",
+        "precision": 1.0,
+        "recall": 0.625,
+        "f1": 0.7692,
+        "support": 8,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "lab.result[Random Glucose].flag": {
+        "field": "lab.result[Random Glucose].flag",
+        "precision": 1.0,
+        "recall": 0.625,
+        "f1": 0.7692,
+        "support": 8,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "lab.result[Serum Urea].value": {
+        "field": "lab.result[Serum Urea].value",
+        "precision": 1.0,
+        "recall": 0.1429,
+        "f1": 0.25,
+        "support": 7,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Serum Urea].unit": {
+        "field": "lab.result[Serum Urea].unit",
+        "precision": 1.0,
+        "recall": 0.1429,
+        "f1": 0.25,
+        "support": 7,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Serum Urea].flag": {
+        "field": "lab.result[Serum Urea].flag",
+        "precision": 1.0,
+        "recall": 0.1429,
+        "f1": 0.25,
+        "support": 7,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Serum Sodium].value": {
+        "field": "lab.result[Serum Sodium].value",
+        "precision": 1.0,
+        "recall": 0.3333,
+        "f1": 0.5,
+        "support": 6,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 4
+      },
+      "lab.result[Serum Sodium].unit": {
+        "field": "lab.result[Serum Sodium].unit",
+        "precision": 1.0,
+        "recall": 0.3333,
+        "f1": 0.5,
+        "support": 6,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 4
+      },
+      "lab.result[Serum Sodium].flag": {
+        "field": "lab.result[Serum Sodium].flag",
+        "precision": 1.0,
+        "recall": 0.3333,
+        "f1": 0.5,
+        "support": 6,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 4
+      },
+      "lab.result[C-Reactive Protein].value": {
+        "field": "lab.result[C-Reactive Protein].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 6,
+        "true_positives": 0,
+        "false_positives": 1,
+        "false_negatives": 6
+      },
+      "lab.result[C-Reactive Protein].unit": {
+        "field": "lab.result[C-Reactive Protein].unit",
+        "precision": 1.0,
+        "recall": 0.1667,
+        "f1": 0.2857,
+        "support": 6,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[C-Reactive Protein].flag": {
+        "field": "lab.result[C-Reactive Protein].flag",
+        "precision": 1.0,
+        "recall": 0.1667,
+        "f1": 0.2857,
+        "support": 6,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[ESR].value": {
+        "field": "lab.result[ESR].value",
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714,
+        "support": 10,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[ESR].unit": {
+        "field": "lab.result[ESR].unit",
+        "precision": 0.75,
+        "recall": 0.3,
+        "f1": 0.4286,
+        "support": 10,
+        "true_positives": 3,
+        "false_positives": 1,
+        "false_negatives": 7
+      },
+      "lab.result[ESR].flag": {
+        "field": "lab.result[ESR].flag",
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714,
+        "support": 10,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Urine Culture].value": {
+        "field": "lab.result[Urine Culture].value",
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1": 0.6154,
+        "support": 9,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Urine Culture].unit": {
+        "field": "lab.result[Urine Culture].unit",
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1": 0.6154,
+        "support": 9,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Urine Culture].flag": {
+        "field": "lab.result[Urine Culture].flag",
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1": 0.6154,
+        "support": 9,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Vitamin B12].value": {
+        "field": "lab.result[Vitamin B12].value",
+        "precision": 1.0,
+        "recall": 0.4615,
+        "f1": 0.6316,
+        "support": 13,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[Vitamin B12].unit": {
+        "field": "lab.result[Vitamin B12].unit",
+        "precision": 1.0,
+        "recall": 0.4615,
+        "f1": 0.6316,
+        "support": 13,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[Vitamin B12].flag": {
+        "field": "lab.result[Vitamin B12].flag",
+        "precision": 1.0,
+        "recall": 0.4615,
+        "f1": 0.6316,
+        "support": 13,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "claim.item[LAB-UA].name": {
+        "field": "claim.item[LAB-UA].name",
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571,
+        "support": 8,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "claim.item[LAB-UA].amount": {
+        "field": "claim.item[LAB-UA].amount",
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571,
+        "support": 8,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 2
+      },
+      "lab.result[Serum Creatinine].value": {
+        "field": "lab.result[Serum Creatinine].value",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 16,
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 8
+      },
+      "lab.result[Serum Creatinine].unit": {
+        "field": "lab.result[Serum Creatinine].unit",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 16,
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 8
+      },
+      "lab.result[Serum Creatinine].flag": {
+        "field": "lab.result[Serum Creatinine].flag",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 16,
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 8
+      },
+      "claim.item[LAB-ESR].name": {
+        "field": "claim.item[LAB-ESR].name",
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 3,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-ESR].amount": {
+        "field": "claim.item[LAB-ESR].amount",
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 3,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-SCR].name": {
+        "field": "claim.item[LAB-SCR].name",
+        "precision": 1.0,
+        "recall": 0.7692,
+        "f1": 0.8696,
+        "support": 13,
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "claim.item[LAB-SCR].amount": {
+        "field": "claim.item[LAB-SCR].amount",
+        "precision": 0.9,
+        "recall": 0.6923,
+        "f1": 0.7826,
+        "support": 13,
+        "true_positives": 9,
+        "false_positives": 1,
+        "false_negatives": 4
+      },
+      "claim.item[LAB-FPG].name": {
+        "field": "claim.item[LAB-FPG].name",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-FPG].amount": {
+        "field": "claim.item[LAB-FPG].amount",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-RPG].name": {
+        "field": "claim.item[LAB-RPG].name",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-RPG].amount": {
+        "field": "claim.item[LAB-RPG].amount",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Fasting Glucose].value": {
+        "field": "lab.result[Fasting Glucose].value",
+        "precision": 1.0,
+        "recall": 0.8571,
+        "f1": 0.9231,
+        "support": 7,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "lab.result[Fasting Glucose].unit": {
+        "field": "lab.result[Fasting Glucose].unit",
+        "precision": 1.0,
+        "recall": 0.8571,
+        "f1": 0.9231,
+        "support": 7,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "lab.result[Fasting Glucose].flag": {
+        "field": "lab.result[Fasting Glucose].flag",
+        "precision": 1.0,
+        "recall": 0.8571,
+        "f1": 0.9231,
+        "support": 7,
+        "true_positives": 6,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "lab.result[TIBC].value": {
+        "field": "lab.result[TIBC].value",
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1": 0.6154,
+        "support": 9,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[TIBC].unit": {
+        "field": "lab.result[TIBC].unit",
+        "precision": 0.75,
+        "recall": 0.3333,
+        "f1": 0.4615,
+        "support": 9,
+        "true_positives": 3,
+        "false_positives": 1,
+        "false_negatives": 6
+      },
+      "lab.result[TIBC].flag": {
+        "field": "lab.result[TIBC].flag",
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1": 0.6154,
+        "support": 9,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Chest X-Ray].value": {
+        "field": "lab.result[Chest X-Ray].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Chest X-Ray].unit": {
+        "field": "lab.result[Chest X-Ray].unit",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Chest X-Ray].flag": {
+        "field": "lab.result[Chest X-Ray].flag",
+        "precision": 1.0,
+        "recall": 0.1818,
+        "f1": 0.3077,
+        "support": 11,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 9
+      },
+      "lab.result[Pulmonary Function Test].value": {
+        "field": "lab.result[Pulmonary Function Test].value",
+        "precision": 1.0,
+        "recall": 0.3,
+        "f1": 0.4615,
+        "support": 10,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[Pulmonary Function Test].unit": {
+        "field": "lab.result[Pulmonary Function Test].unit",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[Pulmonary Function Test].flag": {
+        "field": "lab.result[Pulmonary Function Test].flag",
+        "precision": 1.0,
+        "recall": 0.3,
+        "f1": 0.4615,
+        "support": 10,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "claim.item[LAB-PFT].name": {
+        "field": "claim.item[LAB-PFT].name",
+        "precision": 0.6667,
+        "recall": 0.6667,
+        "f1": 0.6667,
+        "support": 3,
+        "true_positives": 2,
+        "false_positives": 1,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-PFT].amount": {
+        "field": "claim.item[LAB-PFT].amount",
+        "precision": 0.6667,
+        "recall": 0.6667,
+        "f1": 0.6667,
+        "support": 3,
+        "true_positives": 2,
+        "false_positives": 1,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-CXR].name": {
+        "field": "claim.item[LAB-CXR].name",
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571,
+        "support": 4,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-CXR].amount": {
+        "field": "claim.item[LAB-CXR].amount",
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571,
+        "support": 4,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-VITD].name": {
+        "field": "claim.item[LAB-VITD].name",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-VITD].amount": {
+        "field": "claim.item[LAB-VITD].amount",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-TIBC].name": {
+        "field": "claim.item[LAB-TIBC].name",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-TIBC].amount": {
+        "field": "claim.item[LAB-TIBC].amount",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[TSH].value": {
+        "field": "lab.result[TSH].value",
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4,
+        "support": 8,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[TSH].unit": {
+        "field": "lab.result[TSH].unit",
+        "precision": 0.5,
+        "recall": 0.125,
+        "f1": 0.2,
+        "support": 8,
+        "true_positives": 1,
+        "false_positives": 1,
+        "false_negatives": 7
+      },
+      "lab.result[TSH].flag": {
+        "field": "lab.result[TSH].flag",
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4,
+        "support": 8,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 6
+      },
+      "lab.result[Serum Potassium].value": {
+        "field": "lab.result[Serum Potassium].value",
+        "precision": 1.0,
+        "recall": 0.2857,
+        "f1": 0.4444,
+        "support": 7,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Serum Potassium].unit": {
+        "field": "lab.result[Serum Potassium].unit",
+        "precision": 1.0,
+        "recall": 0.2857,
+        "f1": 0.4444,
+        "support": 7,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "lab.result[Serum Potassium].flag": {
+        "field": "lab.result[Serum Potassium].flag",
+        "precision": 1.0,
+        "recall": 0.2857,
+        "f1": 0.4444,
+        "support": 7,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 5
+      },
+      "claim.item[LAB-LIPID].name": {
+        "field": "claim.item[LAB-LIPID].name",
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 6,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-LIPID].amount": {
+        "field": "claim.item[LAB-LIPID].amount",
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 6,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-K].name": {
+        "field": "claim.item[LAB-K].name",
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889,
+        "support": 5,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-K].amount": {
+        "field": "claim.item[LAB-K].amount",
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889,
+        "support": 5,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "lab.result[HbA1c].value": {
+        "field": "lab.result[HbA1c].value",
+        "precision": 1.0,
+        "recall": 0.2222,
+        "f1": 0.3636,
+        "support": 9,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[HbA1c].unit": {
+        "field": "lab.result[HbA1c].unit",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "lab.result[HbA1c].flag": {
+        "field": "lab.result[HbA1c].flag",
+        "precision": 1.0,
+        "recall": 0.2222,
+        "f1": 0.3636,
+        "support": 9,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 7
+      },
+      "lab.result[HbAtc].value": {
+        "field": "lab.result[HbAtc].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 1,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-TSH].name": {
+        "field": "claim.item[LAB-TSH].name",
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 3,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-TSH].amount": {
+        "field": "claim.item[LAB-TSH].amount",
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 3,
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-FE].name": {
+        "field": "claim.item[LAB-FE].name",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-FE].amount": {
+        "field": "claim.item[LAB-FE].amount",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "lab.result[Complete Blood Count 15.5 g/d. N 12].value": {
+        "field": "lab.result[Complete Blood Count 15.5 g/d. N 12].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 1,
+        "false_negatives": 0
+      },
+      "lab.result[C-Reactive Protein 0 mgf. N 0].value": {
+        "field": "lab.result[C-Reactive Protein 0 mgf. N 0].value",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 1,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-CRP].name": {
+        "field": "claim.item[LAB-CRP].name",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-CRP].amount": {
+        "field": "claim.item[LAB-CRP].amount",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-UCU].name": {
+        "field": "claim.item[LAB-UCU].name",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "claim.item[LAB-UCU].amount": {
+        "field": "claim.item[LAB-UCU].amount",
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 6,
+        "true_positives": 3,
+        "false_positives": 0,
+        "false_negatives": 3
+      },
+      "claim.item[LAB-FERR].name": {
+        "field": "claim.item[LAB-FERR].name",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-FERR].amount": {
+        "field": "claim.item[LAB-FERR].amount",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "claim.item[LAB-HBA1C].name": {
+        "field": "claim.item[LAB-HBA1C].name",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "true_positives": 0,
+        "false_positives": 1,
+        "false_negatives": 1
+      },
+      "claim.item[LAB-HBA1C].amount": {
+        "field": "claim.item[LAB-HBA1C].amount",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0
+      }
+    }
+  }
+}

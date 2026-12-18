@@ -51,6 +51,7 @@ from meddoc.datagen.catalog import (
     PROVIDERS,
     Diagnosis,
     LabTest,
+    format_value,
 )
 from meddoc.datagen.render import render_claim_form, render_lab_report
 from meddoc.datagen.schemas import (
@@ -146,7 +147,7 @@ class Generator:
         value = round(value, test.precision)
         return LabResult(
             test=test.name,
-            value=value,
+            value=format_value(value, test.unit),
             unit=test.unit,
             flag=test.flag_for(value),
             reference_low=test.low,
@@ -348,10 +349,11 @@ class Generator:
             rule = CRITICAL_RULES_BY_TEST[test_name]
             test = LAB_TESTS_BY_NAME[test_name]
             critical = (rule.above if rule.above is not None else 999.0) + 25.0
+            critical = round(critical, test.precision)
             truth.lab_report.results.append(
                 LabResult(
                     test=test.name,
-                    value=round(critical, test.precision),
+                    value=format_value(critical, test.unit),
                     unit=test.unit,
                     flag="CRIT",
                     reference_low=test.low,

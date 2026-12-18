@@ -209,6 +209,25 @@ DIAGNOSES_BY_CODE: dict[str, Diagnosis] = {d.code: d for d in DIAGNOSES}
 # --- Lab test catalog -------------------------------------------------------
 
 
+def format_value(value: float, unit: str) -> str:
+    """Format a lab value the way a lab sheet prints it.
+
+    This is the single source of truth for how a value looks on the page.
+    Both the generator (which writes the ground truth) and the renderer
+    (which draws the page) call it, so the truth can never disagree with
+    the document -- which is the whole point of a synthetic dataset.
+
+    * A test with **no unit** is qualitative: ``0`` means "Negative".
+    * A whole number prints without a decimal: ``83``, not ``83.0``.
+    * Otherwise we keep the significant digits: ``13.4``.
+    """
+    if unit == "":
+        return "Negative" if value == 0 else str(value)
+    if float(value).is_integer():
+        return f"{int(value)}"
+    return f"{value:g}"
+
+
 @dataclass(frozen=True)
 class LabTest:
     """A lab test with its unit, normal range, and how to generate a value."""

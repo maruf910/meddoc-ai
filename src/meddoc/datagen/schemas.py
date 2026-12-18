@@ -25,10 +25,18 @@ DocumentKind = Literal["lab_report", "claim_form"]
 
 
 class LabResult(BaseModel):
-    """One test result line on a lab report."""
+    """One test result line on a lab report.
+
+    ``value`` is the *display string*, exactly as it appears on the page:
+    ``"83"``, ``"13.4"``, ``"Negative"``. Keeping it as text rather than a
+    float matters: qualitative tests (urinalysis, chest X-ray) have no
+    number on the sheet, so a float-typed truth would record ``0.0`` for a
+    page that says "Negative" -- and the ground truth would contradict the
+    document it describes.
+    """
 
     test: str
-    value: float
+    value: str
     unit: str
     flag: Flag = "N"
     reference_low: float | None = None
