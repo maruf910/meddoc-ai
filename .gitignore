@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets / local config
+.env
+.env.local
+
+# Generated data (regenerate with `make data`); keep a few samples
+data/pdf/*
+data/scans/*
+data/truth/*
+!data/**/.gitkeep
+
+# LLM disk cache
+.cache/
+
+# Models / artifacts
+models/
+artifacts/
+
+# OS
+.DS_Store

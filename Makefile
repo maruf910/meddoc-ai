@@ -1,0 +1,46 @@
+.PHONY: help install dev test lint fmt typecheck data pipeline eval all clean cache-stats cache-demo
+
+PY ?= .venv/bin/python
+PIP ?= .venv/bin/pip
+
+help:  ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+
+install:  ## Install runtime dependencies
+	$(PIP) install -r requirements.txt
+
+dev: install  ## Install runtime + dev dependencies
+	$(PIP) install -e ".[dev]" || $(PIP) install pytest ruff python-dotenv tenacity anthropic pydantic
+
+test:  ## Run the test suite
+	$(PY) -m pytest
+
+lint:  ## Lint with ruff
+	$(PY) -m ruff check src tests
+
+fmt:  ## Auto-format with ruff
+	$(PY) -m ruff format src tests
+	$(PY) -m ruff check --fix src tests
+
+typecheck:  ## Type-check with mypy (optional)
+	$(PY) -m mypy src/meddoc || true
+
+data:  ## Generate synthetic claims, lab reports and policies (M1+)
+	$(PY) -m meddoc.datagen.generate
+
+pipeline:  ## Run the end-to-end pipeline (M7+)
+	$(PY) -m meddoc.pipeline
+
+eval:  ## Run the benchmark and print the comparison table (M8+)
+	$(PY) -m meddoc.eval.benchmark
+
+all: data pipeline eval  ## Full reproducible run
+
+cache-stats:  ## Show LLM cache size and usage
+	@du -sh .cache/llm 2>/dev/null || echo "no cache yet"
+
+cache-demo:  ## Demonstrate the LLM cache (works offline via a stub transport)
+	$(PY) scripts/m0_cache_demo.py
+
+clean:  ## Remove caches and build artifacts
+	rm -rf .pytest_cache .ruff_cache .mypy_cache **/__pycache__ ./*.egg-info

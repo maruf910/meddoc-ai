@@ -1,0 +1,37 @@
+[project]
+name = "meddoc-ai"
+version = "0.1.0"
+description = "Medical claims validation pipeline: OCR + LLM extraction, ICD-10 coding, policy RAG, human-review routing."
+requires-python = ">=3.11"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+meddoc = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "slow: tests that hit the network or take a long time",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["meddoc"]
+mypy_path = "src"
+ignore_missing_imports = true
