@@ -154,6 +154,63 @@ class OcrResult:
         }
 
 
+def reconstruct_reading_order(words: list[OcrWord]) -> list[str]:
+    """Rebuild lines from words, sorted into reading order.
+
+    An OCR engine hands back a flat list of recognised text regions in
+    whatever order its detector produced. That order is often *not* the
+    order a human reads the page.
+
+    EasyOCR is the case in point. On a lab report with a two-column
+    footer, it returns the footer blocks interleaved with the body, so
+    the page text reads backwards in places. The characters are all
+    correct -- only the order is wrong -- and the damage is severe:
+    measured on the M2 benchmark, EasyOCR's CER was 0.286 as reported
+    but **0.050 when the words were compared order-insensitively**.
+    So roughly 83% of its "error" was reading order, not recognition.
+
+    We can fix it because we have the geometry. The algorithm is the
+    standard one:
+
+    1. Group words into **rows** by their vertical centre, with a
+       tolerance proportional to the median word height (page skew
+       shifts a row's centre by a few pixels).
+    2. Within a row, sort by ``left``.
+    3. Rows are ordered by their vertical position.
+
+    The result is a plain top-to-bottom, left-to-right reading of the
+    page, which is what both the ground truth and a human reader
+    expect.
+
+    A limitation worth stating: this is a *global* sort, so a genuine
+    two-column layout (two side-by-side blocks of prose) will be
+    interleaved line by line rather than read column by column. For the
+    forms in this project that is the right trade -- the layouts are
+    label/value and short tables, not newspaper columns -- and the
+    alternative (column detection) is a much larger piece of work for
+    no measurable gain here.
+    """
+    if not words:
+        return []
+
+    heights = sorted(w.box.height for w in words)
+    median_height = heights[len(heights) // 2] or 1
+    tolerance = max(6, int(median_height * 0.75))
+
+    buckets: dict[int, list[OcrWord]] = {}
+    for word in words:
+        centre = word.box.top + word.box.height // 2
+        # Find an existing bucket within tolerance; otherwise start one.
+        key = next((k for k in buckets if abs(k - centre) <= tolerance), centre)
+        buckets.setdefault(key, []).append(word)
+
+    lines: list[str] = []
+    for key in sorted(buckets):
+        row = sorted(buckets[key], key=lambda w: w.box.left)
+        lines.append(" ".join(w.text for w in row))
+    return lines
+
+
 class OcrEngine(ABC):
     """Base class for every OCR engine.
 

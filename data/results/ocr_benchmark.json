@@ -4,6 +4,7 @@
     "kind": "lab_report",
     "source": "scan",
     "engines": [
+      "tesseract",
       "easyocr"
     ],
     "variants": [
@@ -11,30 +12,54 @@
       "full"
     ]
   },
-  "elapsed_s": 1376.88,
+  "elapsed_s": 1593.35,
   "rows": [
+    {
+      "engine": "tesseract",
+      "variant": "raw",
+      "docs": 50,
+      "cer": 0.0324,
+      "wer": 0.0741,
+      "p50_ms": 727.9,
+      "p95_ms": 1056.4,
+      "mean_conf": 0.8728,
+      "words_per_doc": 172.5,
+      "failures": 0
+    },
+    {
+      "engine": "tesseract",
+      "variant": "full",
+      "docs": 50,
+      "cer": 0.025,
+      "wer": 0.0614,
+      "p50_ms": 765.9,
+      "p95_ms": 839.8,
+      "mean_conf": 0.8799,
+      "words_per_doc": 165.2,
+      "failures": 0
+    },
     {
       "engine": "easyocr",
       "variant": "raw",
       "docs": 50,
-      "cer": 0.1494,
-      "wer": 0.2815,
-      "p50_ms": 10889.3,
-      "p95_ms": 12957.7,
-      "mean_conf": 0.8202,
-      "words_per_doc": 46.6,
+      "cer": 0.0262,
+      "wer": 0.1496,
+      "p50_ms": 13791.8,
+      "p95_ms": 17933.5,
+      "mean_conf": 0.7372,
+      "words_per_doc": 162.2,
       "failures": 0
     },
     {
       "engine": "easyocr",
       "variant": "full",
       "docs": 50,
-      "cer": 0.0704,
-      "wer": 0.2928,
-      "p50_ms": 11645.0,
-      "p95_ms": 15130.4,
-      "mean_conf": 0.7064,
-      "words_per_doc": 43.5,
+      "cer": 0.0534,
+      "wer": 0.2725,
+      "p50_ms": 14944.1,
+      "p95_ms": 31690.4,
+      "mean_conf": 0.6049,
+      "words_per_doc": 163.6,
       "failures": 0
     }
   ]

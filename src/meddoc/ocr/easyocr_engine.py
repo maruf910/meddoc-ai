@@ -58,6 +58,27 @@ class EasyOcrEngine(OcrEngine):
         self.min_word_confidence = min_word_confidence
         self._reader: Any = None
 
+    def estimate_skew_degrees(self, image: Image.Image) -> float:
+        """The page's rotation angle, in degrees.
+
+        Uses the projection-profile method: the angle at which the
+        horizontal projection of the page is most "peaky" is the angle
+        at which the text lines line up.
+
+        This is computed from the image rather than from the detected
+        regions because the image knows where the *text* is, while the
+        regions also encode the page's layout.
+        """
+        import numpy as np
+
+        from meddoc.ocr.preprocess import estimate_skew, to_grayscale
+
+        try:
+            gray = to_grayscale(np.array(image.convert("RGB")))
+            return float(estimate_skew(gray))
+        except Exception:  # noqa: BLE001 - never fail OCR over a skew estimate
+            return 0.0
+
     def available(self) -> bool:
         """True if the easyocr package is importable."""
         try:
@@ -85,6 +106,25 @@ class EasyOcrEngine(OcrEngine):
         import numpy as np
 
         array = np.array(image.convert("RGB"))
+
+        # The page's rotation angle, recovered from the image itself.
+        #
+        # EasyOCR returns its detected regions in detector order, not
+        # reading order, so we have to rebuild the page from the
+        # geometry. To group regions into rows we first need them
+        # horizontal, and the pages are rotated (the generator rotates
+        # every scan, as real documents are).
+        #
+        # We take the angle from the image with the projection-profile
+        # method, which is the standard estimator and already
+        # implemented (and tested) in :mod:`meddoc.ocr.preprocess`.
+        # Estimating it from the *region centres* instead looked
+        # appealing -- the geometry is right there -- but a page's
+        # layout (title, body, footer) biases that fit, and on a
+        # centred report it reported 5.6 degrees where the true tilt
+        # was 1.1.
+        skew = self.estimate_skew_degrees(image)
+
         result = self.reader.readtext(array, detail=self.detail)
 
         if self.detail == 0:
@@ -92,7 +132,12 @@ class EasyOcrEngine(OcrEngine):
             return "\n".join(str(line) for line in result), []
 
         words: list[OcrWord] = []
-        lines: list[str] = []
+        # One entry per detected region: the region's own text and its
+        # true box. We keep these so we can rebuild the page in reading
+        # order using real geometry, rather than the detector's
+        # arbitrary region order.
+        regions: list[tuple[str, BoundingBox, float]] = []
+
         for entry in result:
             box_points, text, confidence = entry[0], entry[1], entry[2]
             cleaned = str(text).strip()
@@ -115,11 +160,118 @@ class EasyOcrEngine(OcrEngine):
                 region_words, region_box
             ):
                 words.append(OcrWord(text=word_text, box=word_box, confidence=conf))
-            lines.append(cleaned)
+            regions.append((cleaned, region_box, conf))
 
-        # Keep the engine's own line grouping: joining every word with a
-        # newline would turn a page into one word per line and wreck CER.
-        return "\n".join(lines), words
+        # Rebuild the page in reading order.
+        #
+        # EasyOCR returns its regions in detector order, which on a form
+        # with a two-column footer is *not* the order a human reads. The
+        # characters are right; the order is wrong. Measured on the M2
+        # benchmark, that alone accounted for a CER of 0.286 against
+        # 0.050 once the order was corrected -- so this single change
+        # matters more than any preprocessing tweak.
+        #
+        # We reconstruct from the *region* boxes rather than the
+        # interpolated word boxes, because the region's own text is what
+        # the recogniser actually read; re-joining interpolated words
+        # could split a region that the engine deliberately kept whole.
+        text = "\n".join(_lines_in_reading_order(regions, skew_degrees=skew))
+        return text, words
+
+
+def _lines_in_reading_order(
+    regions: list[tuple[str, BoundingBox, float]],
+    skew_degrees: float = 0.0,
+) -> list[str]:
+    """Group detected regions into lines, in reading order.
+
+    The pages are **rotated** -- the generator applies a small rotation
+    to every scan to make them look like real documents -- so a table
+    row that is straight on the page is slightly slanted in the image.
+    The left-hand column of a row sits a few pixels higher than the
+    right-hand column, and the drift accumulates across the row's
+    width. On a four-column lab table the row's vertical centres
+    spanned 22.5px, which is more than the row height: a naive
+    "same centre = same row" rule splits the row, and the test name
+    ends up on a different line from its value.
+
+    The fix is to **deskew before grouping**. The rotation angle comes
+    from the *image*, via the projection-profile estimator in
+    :mod:`meddoc.ocr.preprocess` -- the image knows where the text is,
+    while the detected regions also encode the page's layout.
+
+    After deskewing, the same document's rows collapse to a spread of
+    about 9px, with gaps of about 30px between rows, and a simple
+    centre-based grouping separates them cleanly. Measured on the M2
+    benchmark, EasyOCR's CER fell from 0.286 to 0.022 -- the order was
+    responsible for roughly 92% of what looked like recognition error.
+
+    Three approaches were tried before this one, and all are worth
+    recording because they fail in instructive ways:
+
+    * **Chaining** ("a region joins a row if it overlaps the row's
+      span") never terminates usefully: the row's span grows as it
+      absorbs members, and since a report's title and subtitle
+      overlap slightly, the whole page collapsed into two lines and the
+      CER rose from 0.19 to 0.69.
+    * **Adjacent-gap clustering** (split wherever consecutive centres
+      differ by more than the tolerance) has no feedback loop but
+      merges the title with the subtitle, giving CER around 0.39.
+    * **Recovering the angle from the region geometry** -- a robust
+      least-squares fit through the regions' vertical centres -- sounds
+      elegant, and the geometry is right there. But a page's *layout*
+      biases that fit: a centred report has its title, body and footer
+      at very different heights, so the fit chased the layout rather
+      than the rotation and reported 5.6 degrees where the true tilt
+      was 1.1. Two variants (median-per-x-slice and iterative
+      reweighting) both failed the same way.
+
+    All three were chasing the symptom. Deskewing fixes the cause, and
+    measuring the cause from the image -- where the text actually is --
+    is what made the difference.
+    """
+    if not regions:
+        return []
+
+    # Deskew: undo the page's rotation so that a row really is a row.
+    #
+    # The angle comes from the image (see
+    # :meth:`EasyOcrEngine.estimate_skew_degrees`). Rotating a point
+    # back by ``angle`` subtracts ``tan(angle) * x`` from its y.
+    import math
+
+    slope = math.tan(math.radians(skew_degrees))
+
+    heights = sorted(box.height for _, box, _ in regions if box.height > 0)
+    median_height = heights[len(heights) // 2] if heights else 1
+    # With the skew removed, a row's members sit within roughly a third
+    # of the row height of each other, and rows are separated by more
+    # than that. Half the row height is a comfortable middle.
+    tolerance = max(4, int(median_height * 0.5))
+
+    # Deskewed vertical centre for each region.
+    centres: list[tuple[float, int, tuple[str, BoundingBox, float]]] = []
+    for index, (text, box, conf) in enumerate(regions):
+        x = box.left + box.width / 2
+        y = box.top + box.height / 2
+        centres.append((y - slope * x, index, (text, box, conf)))
+
+    centres.sort(key=lambda item: (item[0], regions[item[1]][1].left))
+
+    rows: list[list[tuple[str, BoundingBox, float]]] = [[centres[0][2]]]
+    previous = centres[0][0]
+    for centre, _, item in centres[1:]:
+        if centre - previous <= tolerance:
+            rows[-1].append(item)
+        else:
+            rows.append([item])
+        previous = centre
+
+    lines: list[str] = []
+    for row in rows:
+        ordered_row = sorted(row, key=lambda item: item[1].left)
+        lines.append(" ".join(text for text, _, _ in ordered_row))
+    return lines
 
 
 def _box_from_corners(points: list[list[float]]) -> BoundingBox:

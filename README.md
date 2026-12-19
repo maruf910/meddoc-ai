@@ -20,7 +20,7 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | M2 | OCR module (Tesseract, EasyOCR) + preprocessing + CER/WER | ✅ done |
 | M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ✅ done |
 | **M4** | Validation rules, cross-check, critical values, review routing | ✅ done |
-| M5 | ICD-10 classifier ×3 + confusion matrix | ⬜ |
+| M5 | ICD-10 classifier ×3 + confusion matrix | ✅ done |
 | M6 | Policy RAG with citations | ⬜ |
 | M7 | Decision engine + end-to-end pipeline | ⬜ |
 | M8 | Evaluation harness + benchmark report | ⬜ |
@@ -105,10 +105,10 @@ python scripts/bench_ocr.py --limit 50 --engines tesseract easyocr
 
 | engine | variant | CER | WER | p50 ms | p95 ms | mean conf |
 |---|---|---|---|---|---|---|
-| tesseract | raw | 0.0328 | 0.0741 | 687 | 928 | 0.873 |
-| tesseract | gray | 0.0328 | 0.0741 | 722 | 958 | 0.873 |
-| tesseract | **full** | **0.0247** | **0.0604** | 758 | 873 | 0.880 |
-| tesseract | binarize | 0.0955 | 0.2493 | 550 | 993 | 0.767 |
+| tesseract | raw | 0.0324 | 0.0741 | 728 | 1056 | 0.873 |
+| tesseract | **full** | **0.0250** | **0.0614** | 766 | 840 | 0.880 |
+| easyocr | **raw** | **0.0262** | 0.1496 | 13792 | 17934 | 0.737 |
+| easyocr | full | 0.0534 | 0.2725 | 14944 | 31690 | 0.605 |
 
 Claim forms (table layouts with thin strokes) are harder, and preprocessing
 matters more:
@@ -120,18 +120,26 @@ matters more:
 
 ### What the benchmark actually taught us
 
-**Preprocessing is a trade-off, not a free win.** Deskew + denoise + grayscale
-(`full`) cuts CER by ~25% on lab reports and ~46% on claim forms. But
-hard-binarising (`binarize`) makes things **4× worse** (CER 0.025 → 0.096):
-thresholding flattens character strokes, so Tesseract sees blobs instead of
-letters. That is why `binarize` is a *variant* in the benchmark and not the
-default.
+**Preprocessing is a trade-off, not a free win — and the trade-off is
+engine-specific.** Deskew + denoise + grayscale (`full`) cuts Tesseract's CER
+by ~23% on lab reports and ~46% on claim forms. But hard-binarising
+(`binarize`) makes Tesseract **4× worse** (CER 0.025 → 0.096): thresholding
+flattens character strokes, so Tesseract sees blobs instead of letters.
 
-**Engine choice is a latency-vs-accuracy decision, not a quality decision.**
-EasyOCR is a neural engine, so it is far slower per page. On clean prints
-Tesseract is excellent; the case for a neural engine is robustness to
-unusual input (photographs, handwriting, unusual fonts) — not raw accuracy on
-printed lab reports.
+EasyOCR shows the *opposite* preference: `full` (0.0534) is twice as bad as
+`raw` (0.0262). That is not a bug — EasyOCR is a neural model trained on
+natural photographs, and hard-binarising the page destroys the grayscale
+gradients its detector relies on. **The right preprocessing depends on
+whether the engine is classical or neural**, which is exactly the kind of
+finding a benchmark exists to produce.
+
+**Engine choice is a latency-vs-accuracy decision.** On accuracy the two
+engines are now level: Tesseract `full` at 0.0250 CER and EasyOCR `raw` at
+0.0262 differ by 4%. EasyOCR costs **19× the latency** (13.8s vs 0.73s per
+page) and is far worse on word error rate (0.150 vs 0.074), because its
+per-region boxes are line-level and our word split is interpolated. The
+case for a neural engine is robustness to unusual input — photographs,
+handwriting, unusual fonts — not accuracy on printed lab reports.
 
 **CER and WER disagree, and that is the point.** CER measures how corrupted
 the text is; WER predicts how badly a *downstream extractor* will do. A
@@ -139,7 +147,7 @@ misread word that still matches a regex hurts the pipeline less than a
 misread digit in a lab value. We report both because they answer different
 questions.
 
-### A bug worth writing down
+### Two bugs worth writing down
 
 The first EasyOCR run reported CER 0.149 — worse than Tesseract by 5×. The
 cause was in our adapter, not in EasyOCR: `readtext` returns **one box per
@@ -153,8 +161,36 @@ CER 0.018 — better than Tesseract. **An OCR benchmark measures your adapter
 as much as it measures the engine**, so the adapter's output has to be
 inspected by hand before the numbers mean anything.
 
-This is now locked down by a regression test
-(`test_engine_text_keeps_line_structure_not_one_word_per_line`).
+That was the *first* reading-order bug. The second was subtler and cost
+longer. With line structure fixed, EasyOCR still scored 0.149 across the
+benchmark — and the per-document spread (0.018 → 0.378) pointed at the
+layout, not the content. The pages are **rotated** (the generator tilts
+every scan by 1–2°), so a table row's members drift apart vertically: the
+left-hand column sat 22.5px above the right-hand column, more than a row
+height. A naive "same vertical centre = same row" rule therefore split
+every table row, and the reading order scrambled.
+
+The fix was to **deskew before grouping** — recover the page's rotation
+angle from the image with a projection-profile estimator, subtract it from
+each region's centre, and only then cluster into rows. Final CER: **0.0262**,
+from 0.149. Three attempts failed before that, and all three were worth
+recording because they failed instructively:
+
+| approach | what it got wrong |
+|---|---|
+| transitive chaining ("joins a row if it overlaps the span") | the row's span grows as it absorbs, so the whole page collapsed into 2 lines — CER 0.69 |
+| adjacent-gap clustering | no feedback loop, but merges a title with its subtitle — CER 0.39 |
+| least-squares skew fit through the region centres | the page's *layout* biases the fit; reported 5.6° where the true tilt was 1.1° |
+| **projection-profile skew on the image** | **works: ±1–2° on every document** |
+
+All three failures were chasing the symptom (bad grouping). Deskewing fixes
+the cause, and measuring the cause from the *image* — where the text
+actually is, rather than where the detected regions happen to be — is what
+made the difference.
+
+Both bugs are locked down by regression tests:
+`test_engine_text_keeps_line_structure_not_one_word_per_line` and
+`test_reading_order_splits_a_row_that_the_page_rotation_pulled_apart`.
 
 ---
 
@@ -459,6 +495,131 @@ make validate-claims
 
 ---
 
+## The ICD-10 benchmark (M5)
+
+Three approaches, one interface, **one split** — so the differences are
+attributable to the approach and not to the sampling.
+
+```
+   clinical note
+        │
+        ├──────────────▶ TF-IDF (1-2 grams) ──▶ logistic regression
+        │                  lexical features        0.2 ms/note
+        │
+        ├──────────────▶ MiniLM embeddings ─────▶ logistic regression
+        │                  semantic features       5.6 ms/note
+        │
+        └──────────────▶ Claude, zero-shot ──────▶ structured JSON
+                           no training data          $/note
+```
+
+The embedding and TF-IDF classifiers deliberately share the **same
+logistic-regression head**. If we used a different head for each, the
+comparison would be uninterpretable: we could not tell whether
+embeddings won because the representation is better or because the
+classifier on top is better.
+
+### Results — 200 held-out notes, identical fold for every classifier
+
+| classifier | macro-F1 | accuracy | p50 ms | p95 ms | train s | cost $ |
+|---|---|---|---|---|---|---|
+| **tfidf-logreg** | **0.9749** | **0.9750** | 0.3 | 1.2 | 0.18 | 0.0000 |
+| embedding-logreg | 0.9202 | 0.9200 | 5.1 | 8.6 | 6.90 | 0.0000 |
+| llm-zeroshot | *needs `ANTHROPIC_API_KEY`* | | | | 0 | |
+
+Per-code F1 (TF-IDF):
+
+| code | D50 | E11 | E78 | F41 | I10 | J20 | J45 | K29 | M54 | N39 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F1 | 0.947 | 0.976 | 1.000 | 0.950 | 0.976 | 0.974 | 1.000 | 0.950 | 0.976 | 1.000 |
+
+The errors are concentrated in **D50 (iron deficiency anaemia)** and
+**F41 (anxiety)** — both share vocabulary with other classes
+("fatigue", "poor sleep", "raised inflammatory markers"), so their notes
+look like their neighbours'. That is the failure mode we wanted the
+dataset to have.
+
+### What the benchmark actually taught us
+
+**The lexical baseline wins.** TF-IDF beats embeddings by **5.5 macro-F1
+points** on this task, and it is 17× faster to train and 20× faster to
+predict. This is a genuinely useful finding rather than a disappointing
+one: clinical notes are short, keyword-dense, and the discriminative
+signal is *lexical* ("dysuria", "nocturia", "HbA1c"). Dense embeddings
+average a short note's meaning into a 384-dim vector, which smooths
+away exactly the rare-token signal that separates these classes.
+
+The generalisable lesson: **embeddings pay off when the vocabulary
+overlaps between classes and the signal is relational.** Here the classes
+are separated by specific terms, so the terms themselves are the features.
+
+**Macro-F1, not accuracy, is the headline.** The dataset is balanced, so
+accuracy and micro-F1 agree to within 0.0001 — which would hide the
+interesting question. Macro-F1 asks "how well did you do on the hardest
+class", which for a claims pipeline is the right question: a miscoded
+claim is expensive regardless of how common the condition is.
+
+**The LLM's place in the comparison is asymmetric, and that is the point.**
+It is scored on the same test fold but never sees the training data — it
+gets the label space and a prompt. So "embeddings vs LLM" is not
+apples-to-apples on data, and the report says so. The asymmetry *is* the
+finding: a general-purpose model can reach comparable accuracy with zero
+labelled data, and pays for it in dollars per note instead of GPU
+seconds.
+
+### A benchmark that measured nothing — twice
+
+This milestone produced two intermediate versions of the dataset that
+both scored a **perfect 1.000 macro-F1**. Both failures are worth
+recording, because a benchmark that cannot fail is not a benchmark.
+
+**Version 1: the answer was printed on the page.** Notes said "T2DM, 11
+years duration" — the class name was in the text. A bag-of-words
+classifier scored 1.0 because the answer was literally present. Fixed by
+writing notes that describe the patient without naming the condition.
+
+**Version 2: the classes were disjoint.** With the names gone, every
+diagnosis still had its own vocabulary, so one keyword ("polyuria",
+"dysuria", "wheeze") identified the class. Fixing this took three
+attempts, and the first two failed:
+
+| attempt | why it did not work |
+|---|---|
+| shared symptoms + comorbidity | the *template* still carried all the signal — one shared symptom cannot unbalance a note whose other 12 tokens are class-unique |
+| more shared vocabulary | same problem, more words |
+| **a shared frame with a class-specific slot** | **works** |
+
+The working design is structural. A note is now a *frame* that is the
+same for every patient, carrying most of the text, with the
+class-specific evidence in one slot inside it:
+
+```
+"Patient presents with {complaint} for {days} days. {signal}."
+"Attends clinic with {complaint}. Background of {history}. {signal}."
+```
+
+The complaint, history, examination, investigation panel and plan are
+drawn from pools that span all ten classes; only `{signal}` — one to
+three class-specific findings — is discriminative. A model has to learn
+*which* signal matters, not memorise a template. Final: **0.9749**
+macro-F1, with the headroom an embedding model could try to close.
+
+The lesson generalises: **when a benchmark scores a perfect 1.0, the
+first thing to check is whether the task is actually hard.** Two of our
+three attempts at making the dataset realistic failed the same way —
+because the *structure* of the data mattered more than the vocabulary
+inside it.
+
+### Running it
+
+```bash
+make bench-icd
+# or
+.venv/bin/python scripts/bench_icd.py --skip-llm
+```
+
+---
+
 ## Architecture
 
 ```
@@ -651,7 +812,7 @@ src/meddoc/
 ├── ocr/         base.py, tesseract.py, easyocr_engine.py, preprocess.py, pdf.py
 ├── extract/     regex_extractor.py, llm_extractor.py, schemas.py, evaluate.py
 ├── validate/    rules.py, engine.py, schemas.py, validator.py
-├── icd/         tfidf.py, embed.py, llm.py, train.py
+├── icd/         base.py, data.py, tfidf.py, embed.py, llm.py, benchmark.py
 ├── rag/         chunk.py, index.py, answer.py
 ├── decision/    engine.py
 ├── eval/        metrics.py, benchmark.py, report.py

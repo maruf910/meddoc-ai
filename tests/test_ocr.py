@@ -347,6 +347,80 @@ def test_easyocr_split_region_single_word_fills_width() -> None:
 
 
 # --------------------------------------------------------------------------
+# Reading order
+#
+# The regression this guards against is subtle and expensive to find: on a
+# *rotated* page, a table row's members drift apart vertically by more than
+# a row height, so a naive "same centre = same row" rule splits the row and
+# the reading order scrambles. The fix is to deskew before grouping.
+# --------------------------------------------------------------------------
+
+
+def _region(text: str, left: int, top: int, width: int = 100, height: int = 20):
+    from meddoc.ocr.base import BoundingBox
+
+    return (text, BoundingBox(left=left, top=top, width=width, height=height), 0.9)
+
+
+def test_reading_order_groups_a_row_when_the_page_is_not_rotated() -> None:
+    from meddoc.ocr.easyocr_engine import _lines_in_reading_order
+
+    regions = [
+        _region("Test Name", 100, 100),
+        _region("Result", 300, 100),
+        _region("Test Name", 100, 140),
+        _region("Result", 300, 140),
+    ]
+
+    lines = _lines_in_reading_order(regions, skew_degrees=0.0)
+
+    assert lines == ["Test Name Result", "Test Name Result"]
+
+
+def test_reading_order_splits_a_row_that_the_page_rotation_pulled_apart() -> None:
+    """The bug this fixes: a rotated row looks like two rows.
+
+    Without deskewing, the two members of a row are 30px apart vertically
+    while the row height is only 20px, so the group breaks.
+    """
+    from meddoc.ocr.easyocr_engine import _lines_in_reading_order
+
+    # A 3-degree tilt over 400px of width lifts the right-hand column
+    # by ~21px relative to the left -- more than a row height.
+    regions = [
+        _region("Glucose", 100, 100),
+        _region("5.4 mmol/L", 500, 121),
+        _region("Creatinine", 100, 140),
+        _region("88 umol/L", 500, 161),
+    ]
+
+    # Without the skew angle the row is split.
+    unsplit = _lines_in_reading_order(regions, skew_degrees=0.0)
+    assert len(unsplit) == 4
+
+    # With it, the row is restored.
+    split = _lines_in_reading_order(regions, skew_degrees=3.0)
+    assert split == ["Glucose 5.4 mmol/L", "Creatinine 88 umol/L"]
+
+
+def test_reading_order_reads_a_row_left_to_right() -> None:
+    from meddoc.ocr.easyocr_engine import _lines_in_reading_order
+
+    regions = [
+        _region("value", 300, 100),
+        _region("label", 100, 100),
+    ]
+
+    assert _lines_in_reading_order(regions) == ["label value"]
+
+
+def test_reading_order_handles_an_empty_page() -> None:
+    from meddoc.ocr.easyocr_engine import _lines_in_reading_order
+
+    assert _lines_in_reading_order([]) == []
+
+
+# --------------------------------------------------------------------------
 # Benchmark harness
 # --------------------------------------------------------------------------
 
