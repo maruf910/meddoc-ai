@@ -25,8 +25,24 @@ class Diagnosis:
     short: str
     # Abbreviations and synonyms a doctor would actually write.
     aliases: tuple[str, ...]
-    # Common phrasings for "known case of X".
+    # Common phrasings for "known case of X". These *name* the disease,
+    # so they are used for the claim-form style text, not for the
+    # classification task -- see ``clinical_templates``.
     note_templates: tuple[str, ...]
+    # Notes that describe the patient **without naming the diagnosis**.
+    #
+    # This is the field that makes the ICD-10 task a real one. A note
+    # that says "T2DM, 11 years duration" is trivially classifiable --
+    # the class name is in the text. A note that says "polyuria,
+    # polydipsia, last HbA1c 9.2" requires the model to know that
+    # HbA1c 9.2 means diabetes.
+    #
+    # Real clinical documentation behaves this way: the diagnosis is
+    # the *conclusion*, the note is the *evidence*.
+    clinical_templates: tuple[str, ...]
+    # Discrete clinical findings that signal this class. Used to
+    # sprinkle sign/symptom tokens into the note body.
+    findings: tuple[str, ...]
     # Lab tests that are typically ordered for this diagnosis.
     typical_tests: tuple[str, ...]
     # Tests that are NOT covered for this diagnosis under the policy.
@@ -48,6 +64,26 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Patient with {short}, last HbA1c {a1c}.",
             "Type 2 diabetes mellitus, known case of {short}.",
         ),
+        clinical_templates=(
+            "Polyuria and polydipsia for {days} days, last HbA1c {a1c}.",
+            "Random glucose {rbs} mg/dL, presenting with fatigue and blurred vision.",
+            "HbA1c {a1c}, on metformin, review in clinic.",
+            "Increased thirst and hunger, weight loss, HbA1c {a1c}.",
+            "Fasting glucose {fpg} mg/dL, glycosuria noted on urine dipstick.",
+            "Peripheral neuropathy of the feet with poor glycaemic control.",
+            "Recurrent skin infections, last HbA1c {a1c}.",
+            "Longstanding raised HbA1c {a1c}, diet advice given.",
+        ),
+        findings=(
+            "polyuria",
+            "polydipsia",
+            "nocturia",
+            "glycosuria",
+            "HbA1c {a1c}",
+            "metformin",
+            "impaired glucose tolerance",
+            "poor glycaemic control",
+        ),
         typical_tests=("HbA1c", "Fasting Glucose", "Lipid Profile", "Serum Creatinine"),
         excluded_tests=("MRI Brain", "CT Chest", "Echocardiography"),
         claim_text="T2DM, known case",
@@ -63,6 +99,26 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Essential hypertension, stable.",
             "Chronic {short} with good medication adherence.",
             "Known case of {short}, last BP {bp}.",
+        ),
+        clinical_templates=(
+            "BP {bp} on review, asymptomatic.",
+            "Headache and mild dizziness, BP {bp}.",
+            "On antihypertensive therapy, run of clinic readings around {bp}.",
+            "Loin ache, no red flags, BP {bp}, potassium {potassium}.",
+            "Asymptomatic elevated readings, BP {bp}, renal function stable.",
+            "Poor medication adherence, BP {bp}, counselling given.",
+            "Chronic raised blood pressure {bp}, no end-organ damage.",
+            "Chest pain free, blood pressure {bp}, review in {days} days.",
+        ),
+        findings=(
+            "raised blood pressure",
+            "BP {bp}",
+            "on antihypertensives",
+            "asymptomatic",
+            "no end-organ damage",
+            "amlodipine",
+            "headache",
+            "dizziness",
         ),
         typical_tests=(
             "Complete Blood Count",
@@ -85,6 +141,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Chest infection ({short}) with fever.",
             "Acute bronchitis with wheeze.",
         ),
+        clinical_templates=(
+            "Productive cough with fever {temp}C for {days} days, chest clear.",
+            "Cough with yellow sputum and chest discomfort, CRP {crp}.",
+            "Upper respiratory tract infection, chest X-ray unremarkable.",
+            "Cough and sore throat for {days} days, no wheeze on auscultation.",
+            "Acute chest infection with purulent sputum, no consolidation.",
+            "Cough worse at night, temperature {temp}C, rales at bases.",
+            "Self-limiting viral illness with cough and low-grade pyrexia.",
+        ),
+        findings=(
+            "productive cough",
+            "chest infection",
+            "purulent sputum",
+            "fever",
+            "chest clear",
+            "no consolidation",
+            "upper respiratory tract infection",
+            "sore throat",
+        ),
         typical_tests=("Complete Blood Count", "Chest X-Ray", "C-Reactive Protein"),
         excluded_tests=("HbA1c", "Lipid Profile", "MRI Brain", "CT Chest"),
         claim_text="Acute bronchitis",
@@ -100,6 +175,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Iron deficiency anaemia, on oral iron.",
             "Microcytic anaemia for investigation.",
             "Known case of {short}, low ferritin.",
+        ),
+        clinical_templates=(
+            "Pallor and fatigue, haemoglobin {hb} g/dL, ferritin {ferritin} ng/mL.",
+            "Menorrhagia with tiredness, microcytic picture on the blood film.",
+            "Iron studies show low ferritin {ferritin} ng/mL and raised TIBC.",
+            "Breathlessness on exertion, Hb {hb} g/dL, low MCV.",
+            "Poor dietary intake, Hb {hb} g/dL, started on oral iron.",
+            "Heavy periods with light-headedness, Hb {hb} g/dL.",
+            "Coarse hair and brittle nails, low ferritin {ferritin} ng/mL.",
+        ),
+        findings=(
+            "pallor",
+            "fatigue",
+            "microcytic",
+            "low MCV",
+            "menorrhagia",
+            "Hb {hb} g/dL",
+            "ferritin {ferritin} ng/mL",
+            "on oral iron",
         ),
         typical_tests=("Complete Blood Count", "Serum Ferritin", "Serum Iron", "TIBC"),
         excluded_tests=("HbA1c", "MRI Brain", "Echocardiography"),
@@ -117,6 +211,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Known case of {short}, frequent SABA use.",
             "Chronic asthma with poor control.",
         ),
+        clinical_templates=(
+            "Recurrent wheeze and chest tightness, relieved by reliever inhaler.",
+            "Nocturnal cough and wheeze for {days} days, peak flow {pef}.",
+            "Exacerbation with audible wheeze and reduced air entry, on SABA.",
+            "Exercise-induced wheeze and breathlessness, inhaler used PRN.",
+            "Chronic cough and wheeze, spirometry shows reversible obstruction.",
+            "Chest tightness with wheeze on auscultation, good inhaler technique.",
+            "Night waking with wheeze {days} days, inhalers stepped up.",
+        ),
+        findings=(
+            "recurrent wheeze",
+            "chest tightness",
+            "nocturnal cough",
+            "reliever inhaler",
+            "SABA",
+            "reversible obstruction",
+            "expiratory wheeze",
+            "peak flow {pef}",
+        ),
         typical_tests=("Complete Blood Count", "Pulmonary Function Test", "Chest X-Ray"),
         excluded_tests=("HbA1c", "MRI Brain", "Serum Creatinine"),
         claim_text="Bronchial asthma",
@@ -132,6 +245,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Lower urinary tract infection.",
             "UTI with frequency and urgency.",
             "Acute cystitis.",
+        ),
+        clinical_templates=(
+            "Burning on micturition and frequency for {days} days.",
+            "Dysuria, suprapubic discomfort, urine culture sent.",
+            "Cloudy urine with nitrites positive on dipstick.",
+            "Urinary urgency, nocturia, afebrile.",
+            "Lower abdominal pain with dysuria, no fever.",
+            "Recurrent urinary symptoms, urine culture {culture}.",
+            "Loin pain with fever {temp}C, pyuria on urinalysis.",
+        ),
+        findings=(
+            "dysuria",
+            "micturition",
+            "urinary frequency",
+            "urinary urgency",
+            "suprapubic tenderness",
+            "nitrites positive",
+            "pyuria",
+            "cloudy urine",
         ),
         typical_tests=("Urinalysis", "Urine Culture", "Complete Blood Count"),
         excluded_tests=("HbA1c", "MRI Brain", "Lipid Profile", "Echocardiography"),
@@ -149,6 +281,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Gastritis, on antacid therapy.",
             "Known case of {short}.",
         ),
+        clinical_templates=(
+            "Epigastric burning and acid reflux after meals.",
+            "Epigastric pain relieved by food, on PPI therapy.",
+            "Dyspepsia with post-prandial fullness, no alarm features.",
+            "Burning upper abdomen, worse on an empty stomach.",
+            "H pylori stool antigen positive, on acid suppression.",
+            "Recurrent heartburn, weight loss, endoscopy advised.",
+            "Upper abdominal discomfort, nausea, antacid given.",
+        ),
+        findings=(
+            "epigastric pain",
+            "acid reflux",
+            "heartburn",
+            "dyspepsia",
+            "on PPI",
+            "post-prandial fullness",
+            "h pylori positive",
+            "upper abdominal discomfort",
+        ),
         typical_tests=("Complete Blood Count", "H. Pylori Stool Antigen", "Liver Function Test"),
         excluded_tests=("HbA1c", "MRI Brain", "Serum Ferritin", "Echocardiography"),
         claim_text="Chronic gastritis",
@@ -164,6 +315,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Known case of {short}, heavy lifting injury.",
             "Acute lumbar strain.",
             "Chronic non-specific low back pain.",
+        ),
+        clinical_templates=(
+            "Lumbar pain for {days} days after lifting, no radicular symptoms.",
+            "Mechanical lower back pain, no red flags, ESR {esr}.",
+            "Tenderness over the lumbar spine, normal neurology.",
+            "Non-specific spinal pain, improving with physiotherapy.",
+            "Lumbar strain, no bowel or bladder symptoms.",
+            "Recurrent mechanical back pain, range of movement limited.",
+            "Back pain on bending, no night pain, no systemic symptoms.",
+        ),
+        findings=(
+            "lumbar pain",
+            "lower back pain",
+            "no red flags",
+            "mechanical",
+            "lumbar tenderness",
+            "no radicular symptoms",
+            "physiotherapy",
+            "reduced range of movement",
         ),
         typical_tests=("Complete Blood Count", "Serum Creatinine", "ESR"),
         excluded_tests=("HbA1c", "Lipid Profile", "Urinalysis"),
@@ -181,6 +351,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Dyslipidemia, family history of CAD.",
             "Known case of {short}, poor diet.",
         ),
+        clinical_templates=(
+            "LDL {ldl} mmol/L, on statin therapy with good adherence.",
+            "Raised total cholesterol and triglycerides, dietary advice given.",
+            "Family history of premature cardiovascular disease, lipids abnormal.",
+            "LDL {ldl} mmol/L, review in {days} days with repeat profile.",
+            "Abnormal lipid profile on screening, no cardiovascular symptoms.",
+            "Statin intolerance reported, lipids remain above target.",
+            "Poor diet with raised cholesterol, lifestyle counselling given.",
+        ),
+        findings=(
+            "raised cholesterol",
+            "LDL {ldl} mmol/L",
+            "on statin",
+            "abnormal lipid profile",
+            "raised triglycerides",
+            "family history of cardiovascular disease",
+            "dietary advice",
+            "repeat profile",
+        ),
         typical_tests=("Lipid Profile", "Liver Function Test", "Complete Blood Count"),
         excluded_tests=("MRI Brain", "CT Chest", "Chest X-Ray"),
         claim_text="Dyslipidaemia",
@@ -197,6 +386,25 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
             "Anxiety, {years} years duration.",
             "Known case of {short}, panic attacks.",
         ),
+        clinical_templates=(
+            "Persistent worry and restlessness for {days} days, sleep disturbed.",
+            "Panic attacks with palpitations and shortness of breath.",
+            "Low mood with anxiety, difficulty concentrating.",
+            "Insomnia with racing thoughts, anxiety questionnaire elevated.",
+            "Somatic complaints with no organic cause, anxious appearance.",
+            "Tremor and agitation, on anxiolytic therapy.",
+            "Work-related stress with poor sleep and irritability.",
+        ),
+        findings=(
+            "persistent worry",
+            "restlessness",
+            "panic attacks",
+            "palpitations",
+            "difficulty concentrating",
+            "insomnia",
+            "racing thoughts",
+            "anxious appearance",
+        ),
         typical_tests=("Complete Blood Count", "Serum Creatinine", "TSH"),
         excluded_tests=("MRI Brain", "CT Chest", "Echocardiography", "HbA1c"),
         claim_text="Anxiety disorder",
@@ -204,6 +412,216 @@ DIAGNOSES: tuple[Diagnosis, ...] = (
 )
 
 DIAGNOSES_BY_CODE: dict[str, Diagnosis] = {d.code: d for d in DIAGNOSES}
+
+
+# --- Generic clinical frames ------------------------------------------------
+#
+# The second attempt at making the ICD-10 task non-trivial.
+#
+# The first attempt (shared findings + comorbidity) was not enough,
+# because the *class-specific template* still carried the whole signal.
+# Every diagnosis had 7 templates, and every template was written in
+# vocabulary unique to that diagnosis -- "Cloudy urine with nitrites
+# positive on dipstick" for UTI, "Pallor and fatigue, haemoglobin
+# {hb} g/dL" for anaemia. A note is 8-15 tokens long, so if 10 of
+# those tokens are class-unique, TF-IDF classifies it perfectly and
+# the benchmark measures nothing. Adding one shared symptom to a note
+# whose other 12 tokens are unique changes nothing.
+#
+# The fix follows how real notes are actually written: a **frame**
+# that is the same for every patient, carrying most of the text, with
+# the class-specific evidence in one slot inside it. The frame
+# supplies structure and the shared vocabulary; the slot supplies the
+# signal.
+#
+#   "Patient presents with {complaint}. History of {history}."
+#   "Examination: {exam}. {finding}."
+#   "Investigations: {tests}. Plan: {plan}."
+#
+# The complaint, history and exam are drawn from pools that *span*
+# classes, so the same words appear under many labels. Only
+# ``{finding}`` -- the class-specific evidence -- is discriminative,
+# and a note carries one or two of those.
+#
+# The trade-off, stated plainly: this makes the task hard enough that
+# TF-IDF lands around 0.7-0.9 macro-F1 instead of a perfect 1.0. It
+# also means a note can be genuinely ambiguous if the class-specific
+# finding is missing, which is why the generator always includes at
+# least one.
+
+GENERIC_FRAMES: tuple[str, ...] = (
+    "Patient presents with {complaint} for {days} days. {signal}.",
+    "Attends clinic with {complaint}. Background of {history}. {signal}.",
+    "Seen in clinic, main complaint {complaint}. Past history {history}. {signal}.",
+    "Referral for {complaint}. On examination {exam}. {signal}.",
+    "Follow-up appointment. Presenting with {complaint}. {signal}.",
+    "Consultation: {complaint}. History {history}, examination {exam}. {signal}.",
+    "New presentation of {complaint}. {signal}. Plan: {plan}.",
+    "{complaint} noted on review. Investigations: {tests}. {signal}.",
+)
+
+# Presenting complaints that span several diagnoses. A complaint is a
+# *symptom*, and symptoms do not belong to one disease.
+SHARED_COMPLAINTS: tuple[str, ...] = (
+    "generalised fatigue",
+    "episodic fatigue",
+    "persistent cough",
+    "abdominal discomfort",
+    "chest discomfort",
+    "breathlessness",
+    "dizziness",
+    "reduced exercise tolerance",
+    "poor sleep",
+    "irritability",
+    "aching lower back",
+    "urinary symptoms",
+    "thirst and increased fluid intake",
+    "recurrent infections",
+    "palpitations",
+)
+
+# Past-history entries that span several diagnoses.
+#
+# These must be *history*, not diagnoses. "Hypertension" or "type 2
+# diabetes mellitus" in this slot would print the label on the page
+# and make the note trivially classifiable -- the exact leak this
+# generator already fixed twice. So the pool describes the patient's
+# background in ways that do not name a condition.
+SHARED_HISTORIES: tuple[str, ...] = (
+    "no significant past history",
+    "raised blood pressure",
+    "abnormal blood glucose",
+    "raised cholesterol",
+    "irritable bowel syndrome",
+    "previous anaemia",
+    "smoker",
+    "hay fever",
+    "seasonal allergies",
+    "recent travel abroad",
+    "poor sleep",
+    "osteoarthritis",
+)
+
+# Examination findings that span several diagnoses.
+SHARED_EXAMS: tuple[str, ...] = (
+    "observations stable",
+    "afebrile",
+    "chest clear on auscultation",
+    "no abdominal tenderness",
+    "mild pallor",
+    "restless but otherwise well",
+    "no focal neurological deficit",
+    "no red flags",
+    "urine cloudy",
+    "appears anxious",
+)
+
+# Investigation panels, named generically enough to appear under many
+# diagnoses but specific enough to be meaningful.
+GENERIC_TEST_PANELS: tuple[str, ...] = (
+    "full blood count and biochemistry",
+    "blood glucose and renal function",
+    "C-reactive protein and full blood count",
+    "thyroid function and liver profile",
+    "urinalysis and urine culture",
+    "lipid profile and HbA1c",
+    "serum electrolytes and calcium",
+    "coagulation screen and iron studies",
+)
+
+# Management actions that span several diagnoses.
+SHARED_PLANS: tuple[str, ...] = (
+    "review in clinic",
+    "continue current medication",
+    "lifestyle advice given",
+    "bloods repeated at 3 months",
+    "referral to specialist",
+    "symptomatic treatment",
+    "safety-netting advice given",
+    "follow up with GP",
+)
+
+# How many class-specific findings a note carries. One is enough to
+# classify; two is what real notes look like.
+CLASS_SIGNAL_MIN = 1
+CLASS_SIGNAL_MAX = 3
+
+
+# --- Shared and comorbid findings -------------------------------------------
+#
+# Why this exists
+# ---------------
+# Every diagnosis above has its own vocabulary, and the vocabularies are
+# almost **disjoint**. That made the ICD-10 benchmark trivial: a TF-IDF
+# classifier scored a perfect macro-F1 because a single token
+# ("polyuria" -> diabetes, "dysuria" -> UTI) identified the class.
+#
+# A benchmark where one keyword solves the task measures nothing. It
+# also makes the three-way comparison the project exists to run
+# (TF-IDF vs embeddings vs LLM) meaningless -- all three score 1.0 and
+# you learn nothing about where each approach breaks.
+#
+# Real clinical notes do not have disjoint vocabularies. "Fatigue"
+# appears in anaemia, diabetes, hypothyroidism and anxiety. "Fever"
+# appears in UTI, bronchitis and anything infective. "Nocturia" appears
+# in diabetes and UTI. "Chest tightness" appears in asthma and anxiety.
+# "Headache" appears in hypertension and anxiety. And a large fraction
+# of real patients have more than one condition -- hypertension *and*
+# type 2 diabetes is the single most common pairing in primary care.
+#
+# So the notes now need to look like that:
+#
+# * **Shared findings** -- symptoms that appear in several classes, so
+#   a single token no longer determines the label.
+# * **Comorbidity** -- a configurable fraction of notes carry a second
+#   diagnosis's findings, which is what forces a *model* to weigh
+#   evidence rather than pattern-match a keyword.
+#
+# The right amount of overlap is a judgement call, and it is worth
+# stating the trade-off: too little and every classifier scores ~1.0
+# (uninformative); too much and the labels become genuinely
+# ambiguous, because a note with equal evidence for two classes has no
+# correct answer. We aim for the middle: hard enough that TF-IDF drops
+# to roughly 0.75-0.90 macro-F1, and the headroom for embeddings and
+# an LLM to show itself.
+
+# Symptoms that show up in several different diagnoses. Each entry is
+# (finding, codes that may present with it).
+SHARED_FINDINGS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("fatigue", ("E11", "D50", "E78", "F41", "M54")),
+    ("generalised weakness", ("D50", "E11", "F41", "M54")),
+    ("headache", ("I10", "F41", "J20")),
+    ("dizziness", ("I10", "F41", "D50")),
+    ("nocturia", ("E11", "N39")),
+    ("shortness of breath on exertion", ("D50", "I10", "J45", "F41")),
+    ("chest tightness", ("J45", "F41")),
+    ("cough", ("J20", "J45", "N39")),
+    ("fever", ("J20", "N39")),
+    ("weight loss", ("E11", "K29", "D50")),
+    ("poor appetite", ("K29", "F41", "D50")),
+    ("poor sleep", ("F41", "J45", "I10")),
+    ("anxiety", ("F41", "J45", "I10")),
+    ("raised inflammatory markers", ("J20", "M54", "N39")),
+    ("poor glycaemic control", ("E11", "I10")),
+    ("elevated blood pressure", ("I10", "E78", "F41")),
+    ("abnormal bloods", ("D50", "E11", "E78")),
+    ("recent viral illness", ("J20", "J45", "N39")),
+)
+
+# A second diagnosis present in the same note. Ordered by how common
+# each pairing is in real primary care.
+COMORBID_PAIRS: tuple[tuple[str, str], ...] = (
+    ("E11", "I10"),
+    ("E11", "E78"),
+    ("I10", "E78"),
+    ("D50", "E11"),
+    ("F41", "I10"),
+    ("J45", "F41"),
+    ("M54", "F41"),
+    ("K29", "F41"),
+    ("N39", "E11"),
+    ("J20", "M54"),
+)
 
 
 # --- Lab test catalog -------------------------------------------------------

@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen validate-claims
+.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen validate-claims bench-icd
 
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
@@ -42,6 +42,9 @@ bench-extract:  ## Compare extractors (regex vs LLM) on field-level F1 (M3)
 
 validate-claims:  ## Run the M4 rule engine over the dataset
 	$(PY) scripts/validate_claims.py --out data/results/validation_summary.json
+
+bench-icd:  ## Compare the ICD-10 classifiers on one split (M5)
+	$(PY) scripts/bench_icd.py --out data/results/icd_benchmark.json
 
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) -m meddoc.pipeline

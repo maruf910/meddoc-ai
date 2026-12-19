@@ -43,12 +43,23 @@ from meddoc.common.config import get_settings
 from meddoc.common.logging import get_logger
 from meddoc.datagen import degrade as deg
 from meddoc.datagen.catalog import (
+    CLASS_SIGNAL_MAX,
+    CLASS_SIGNAL_MIN,
+    COMORBID_PAIRS,
     CRITICAL_RULES_BY_TEST,
     DIAGNOSES,
+    DIAGNOSES_BY_CODE,
+    GENERIC_FRAMES,
+    GENERIC_TEST_PANELS,
     ICD_DESCRIPTIONS,
     LAB_TESTS,
     LAB_TESTS_BY_NAME,
     PROVIDERS,
+    SHARED_COMPLAINTS,
+    SHARED_EXAMS,
+    SHARED_FINDINGS,
+    SHARED_HISTORIES,
+    SHARED_PLANS,
     Diagnosis,
     LabTest,
     format_value,
@@ -96,6 +107,11 @@ class GeneratorConfig:
     scan_severity: float = 0.70
     clean_scans: bool = True
     data_dir: Path | None = None
+    # How often a note carries a symptom that several diagnoses share.
+    # This is the knob that controls how *hard* the ICD-10 task is.
+    shared_finding_rate: float = 0.55
+    # How often a note carries a second, comorbid diagnosis.
+    comorbidity_rate: float = 0.30
 
 
 class Generator:
@@ -109,6 +125,8 @@ class Generator:
         # ar_AE is available for the Arabic milestone (M12).
         self.faker = Faker("en_GB")
         self.faker.seed_instance(config.seed)
+        self.shared_finding_rate = config.shared_finding_rate
+        self.comorbidity_rate = config.comorbidity_rate
 
         settings = get_settings()
         self.data_dir = Path(config.data_dir or settings.data_dir)
@@ -122,6 +140,23 @@ class Generator:
 
     def _pick(self, options: list[Any] | tuple[Any, ...]) -> Any:
         return options[self.py_rng.randrange(len(options))]
+
+    def _pick_comorbid(self, code: str) -> str | None:
+        """A second diagnosis to mention in a note, if one pairs with it.
+
+        Returns ``None`` when the class has no configured partner, which
+        keeps the comorbidity rate honest rather than inventing an
+        arbitrary second class.
+        """
+        partners: list[str] = []
+        for a, b in COMORBID_PAIRS:
+            if a == code:
+                partners.append(b)
+            elif b == code:
+                partners.append(a)
+        if not partners:
+            return None
+        return self._pick(partners)
 
     def _member_id(self) -> str:
         return f"MEM{self.faker.random_int(min=100000, max=999999)}"
@@ -412,28 +447,157 @@ class Generator:
     # --- ICD notes dataset --------------------------------------------------
 
     def _make_note(self, index: int, diagnosis: Diagnosis) -> DiagnosisNote:
-        """A short, noisy clinical note for one diagnosis."""
-        template = self._pick(list(diagnosis.note_templates))
-        years = self.py_rng.randint(1, 20)
+        """A short, noisy clinical note for one diagnosis.
+
+        The note describes the patient; it does **not** name the
+        diagnosis. This matters more than it looks.
+
+        The earlier version pasted the class name into the note
+        ("T2DM, 11 years duration"), and 92% of notes contained a
+        verbatim alias. A bag-of-words classifier then scored a
+        perfect 1.0 macro-F1 -- not because TF-IDF is that good, but
+        because the answer was printed on the page. The benchmark had
+        nothing to measure, and the three-way comparison the project
+        exists to make would have been meaningless.
+
+        So the notes are now written the way real documentation is:
+        findings and measurements, with the diagnosis as the conclusion
+        to be drawn rather than a given. That makes the task hard
+        enough to discriminate, and it makes the *value* of a semantic
+        model visible.
+
+        A second fix was needed on top of that one. Removing the
+        aliases made the classes *separable*, but they were still
+        **disjoint**: no token appeared in two classes, so one keyword
+        ("polyuria", "dysuria", "wheeze") identified the diagnosis and
+        TF-IDF scored a perfect 1.0. A benchmark where a keyword
+        solves the task measures nothing.
+
+        Real notes share vocabulary -- "fatigue", "fever", "nocturia",
+        "chest tightness" all appear across several diagnoses -- and
+        real patients often have more than one condition. So the notes
+        now mix in:
+        * a **shared finding**, drawn from the pool of symptoms that
+          several classes present with, and
+        * with some probability, a **comorbid** second diagnosis.
+
+        Even that was not enough, and the reason is worth recording.
+        The *template* still carried the whole signal: each diagnosis
+        had seven templates, every one written in vocabulary unique to
+        that diagnosis. A note is 12-20 tokens, so if 10 of them are
+        class-unique, one shared symptom cannot unbalance the
+        classifier. Adding overlap in the margins of a note does
+        nothing when its centre is a keyword.
+
+        The fix is structural. A note is now a **frame** -- shared
+        across all ten classes, carrying most of the text -- with the
+        class-specific evidence in one slot inside it:
+
+            "Patient presents with {complaint} for {days} days."
+            "Background of {history}. Examination: {exam}."
+            "Investigations: {tests}. {signal}. Plan: {plan}."
+
+        The complaint, history, examination, investigation panel and
+        plan are drawn from pools that span every class, so the same
+        words appear under many labels. Only ``{signal}`` -- one to
+        three class-specific findings -- is discriminative. A model
+        has to learn *which* signal matters, not memorise a template.
+        """
+        # The clinical values a note quotes. Each is drawn from a
+        # clinically plausible range, so the note is internally
+        # consistent.
         a1c = round(self.py_rng.uniform(5.5, 12.5), 1)
         bp = f"{self.py_rng.randint(120, 175)}/{self.py_rng.randint(70, 105)}"
         ldl = round(self.py_rng.uniform(1.4, 6.0), 1)
         days = self.py_rng.randint(2, 30)
+        hb = round(self.py_rng.uniform(7.5, 11.8), 1)
+        ferritin = self.py_rng.randint(2, 18)
+        esr = self.py_rng.randint(2, 45)
+        crp = self.py_rng.randint(2, 60)
+        potassium = round(self.py_rng.uniform(3.2, 5.8), 1)
+        temp = round(self.py_rng.uniform(37.1, 39.2), 1)
+        fpg = self.py_rng.randint(110, 220)
+        rbs = self.py_rng.randint(180, 340)
+        pef = self.py_rng.randint(240, 450)
+        culture = f"{self.py_rng.randint(10000, 90000)} CFU/mL"
 
-        text = template.format(
+        values = dict(
             short=diagnosis.short,
             year=self.py_rng.randint(1998, 2024),
-            years=years,
+            years=self.py_rng.randint(1, 20),
             days=days,
             a1c=a1c,
             bp=bp,
             ldl=ldl,
+            hb=hb,
+            ferritin=ferritin,
+            esr=esr,
+            crp=crp,
+            potassium=potassium,
+            temp=temp,
+            fpg=fpg,
+            rbs=rbs,
+            pef=pef,
+            culture=culture,
         )
 
-        # Add the alias and noise, mimicking real clinical shorthand.
-        alias = self._pick(list(diagnosis.aliases))
-        if self.py_rng.random() < 0.6:
-            text = f"{text} ({alias})"
+        # The class-specific signal: one to three findings that point
+        # at this diagnosis and nothing else.
+        n_signals = self.py_rng.randint(CLASS_SIGNAL_MIN, CLASS_SIGNAL_MAX)
+        signals: list[str] = []
+        pool = list(diagnosis.findings)
+        self.py_rng.shuffle(pool)
+        for finding in pool[:n_signals]:
+            signals.append(finding.format(**values))
+
+        # Some notes also quote a measurement, which is a stronger
+        # signal than a symptom -- "HbA1c 9.2" is nearly diagnostic,
+        # "polyuria" is not.
+        if self.py_rng.random() < 0.45:
+            quote = self._pick(list(diagnosis.clinical_templates)).format(**values)
+            signals.append(quote.rstrip(". "))
+
+        frame_values = {
+            **values,
+            "complaint": self._pick(list(SHARED_COMPLAINTS)),
+            "history": self._pick(list(SHARED_HISTORIES)),
+            "exam": self._pick(list(SHARED_EXAMS)),
+            "tests": self._pick(list(GENERIC_TEST_PANELS)),
+            "plan": self._pick(list(SHARED_PLANS)),
+            "signal": ". ".join(s.capitalize() for s in signals),
+        }
+
+        text = self._pick(list(GENERIC_FRAMES)).format(**frame_values)
+
+        # Make the note genuinely *ambiguous* rather than cleanly
+        # separable. Two mechanisms, both modelled on real primary
+        # care:
+        #
+        # 1. A **shared finding** -- a symptom several classes present
+        #    with ("fatigue", "fever", "nocturia"). This is the token
+        #    that used to be a dead giveaway for one class.
+        # 2. A **comorbid** second diagnosis, which adds that class's
+        #    own findings to the note.
+        #
+        # The label stays the *primary* diagnosis, which is the
+        # convention real coding follows: when a patient has
+        # hypertension and type 2 diabetes, the claim is coded for the
+        # condition the encounter was about.
+        if self.py_rng.random() < self.shared_finding_rate:
+            shared = [
+                finding
+                for finding, codes in SHARED_FINDINGS
+                if diagnosis.code in codes
+            ]
+            if shared:
+                text = f"{text} {self._pick(shared).capitalize()}."
+
+        if self.py_rng.random() < self.comorbidity_rate:
+            comorbid_code = self._pick_comorbid(diagnosis.code)
+            if comorbid_code is not None:
+                comorbid = DIAGNOSES_BY_CODE[comorbid_code]
+                extra = self._pick(list(comorbid.findings))
+                text = f"{text} Also {extra.format(**values).rstrip('. ')}."
 
         if self.py_rng.random() < 0.35:
             noise = self._pick(
@@ -448,10 +612,29 @@ class Generator:
             )
             text = f"{text} {noise}"
 
-        if self.py_rng.random() < 0.25 and len(text) > 12:
-            # Introduce a typo.
-            pos = self.py_rng.randint(4, len(text) - 2)
-            text = text[:pos] + text[pos + 1 :]
+        if self.py_rng.random() < 0.15 and len(text) > 12:
+            # Introduce a typo -- but never inside a word that carries
+            # the class signal. A typo in "polyuria" is realistic
+            # noise; a typo in "polyuria" *and* "dysuria" in the same
+            # note is the difference between a hard task and an
+            # unfair one.
+            signal_words = {
+                word
+                for signal in signals
+                for word in signal.lower().split()
+                if len(word) > 4
+            }
+            for _ in range(12):
+                pos = self.py_rng.randint(4, len(text) - 2)
+                # Find the word this position falls inside.
+                start = text.rfind(" ", 0, pos) + 1
+                end = text.find(" ", pos)
+                if end == -1:
+                    end = len(text)
+                if text[start:end].lower() in signal_words:
+                    continue
+                text = text[:pos] + text[pos + 1 :]
+                break
 
         return DiagnosisNote(
             note_id=f"N-{index:05d}",

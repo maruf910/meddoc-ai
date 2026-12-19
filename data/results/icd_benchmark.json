@@ -1,0 +1,477 @@
+{
+  "config": {
+    "n_notes": 2000,
+    "n_train": 1600,
+    "n_test": 200,
+    "test_size": 0.2,
+    "seed": 20260314
+  },
+  "results": [
+    {
+      "name": "tfidf-logreg",
+      "accuracy": 0.975,
+      "macro_f1": 0.9749,
+      "per_code_f1": {
+        "D50": 0.9474,
+        "E11": 0.9756,
+        "E78": 1.0,
+        "F41": 0.95,
+        "I10": 0.9756,
+        "J20": 0.9744,
+        "J45": 1.0,
+        "K29": 0.95,
+        "M54": 0.9756,
+        "N39": 1.0
+      },
+      "confusion": {
+        "D50": {
+          "D50": 18,
+          "E11": 1,
+          "E78": 0,
+          "F41": 0,
+          "I10": 1,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "E11": {
+          "D50": 0,
+          "E11": 20,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "E78": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 20,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "F41": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 19,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 1,
+          "M54": 0,
+          "N39": 0
+        },
+        "I10": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 20,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "J20": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 19,
+          "J45": 0,
+          "K29": 0,
+          "M54": 1,
+          "N39": 0
+        },
+        "J45": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 20,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "K29": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 1,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 19,
+          "M54": 0,
+          "N39": 0
+        },
+        "M54": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 20,
+          "N39": 0
+        },
+        "N39": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 20
+        }
+      },
+      "n_test": 200,
+      "train_seconds": 0.057,
+      "p50_ms": 0.16,
+      "p95_ms": 0.17,
+      "total_ms": 32.46,
+      "cost_usd": 0.0,
+      "trained": true,
+      "notes": "TF-IDF (1-2 grams) + logistic regression. Lexical features.",
+      "errors": [
+        {
+          "note_id": "N-00432",
+          "expected": "J20",
+          "predicted": "M54",
+          "confidence": 0.1619,
+          "margin": 0.0292,
+          "text": "Seen in clinic, main complaint reduced exercise tolerance. Past history seasonal allergies. Fever."
+        },
+        {
+          "note_id": "N-00634",
+          "expected": "D50",
+          "predicted": "I10",
+          "confidence": 0.2702,
+          "margin": 0.1028,
+          "text": "Seen in clinic, main complaint episodic fatigue. Past history raised cholesterol. Fatigue. Dizziness."
+        },
+        {
+          "note_id": "N-00684",
+          "expected": "D50",
+          "predicted": "E11",
+          "confidence": 0.4632,
+          "margin": 0.3425,
+          "text": "Consultation: episodic fatigue. History irritable bowel syndrome, examination no abdominal tenderness. Fatigue. Also poor glycaemic control."
+        },
+        {
+          "note_id": "N-01246",
+          "expected": "K29",
+          "predicted": "F41",
+          "confidence": 0.2579,
+          "margin": 0.0089,
+          "text": "Referral for dizziness. On examination no red flags. Heartburn. Also panic attacks."
+        },
+        {
+          "note_id": "N-01802",
+          "expected": "F41",
+          "predicted": "K29",
+          "confidence": 0.4832,
+          "margin": 0.3433,
+          "text": "Seen in clinic, main complaint chest discomfort. Past history no significant past history. Racing thoughts. Palpitations. Headache. Also acid reflux."
+        }
+      ]
+    },
+    {
+      "name": "embedding-logreg",
+      "accuracy": 0.92,
+      "macro_f1": 0.9202,
+      "per_code_f1": {
+        "D50": 0.9189,
+        "E11": 0.8636,
+        "E78": 0.9231,
+        "F41": 0.8649,
+        "I10": 0.9091,
+        "J20": 0.9231,
+        "J45": 0.9756,
+        "K29": 0.9268,
+        "M54": 0.95,
+        "N39": 0.9474
+      },
+      "confusion": {
+        "D50": {
+          "D50": 17,
+          "E11": 1,
+          "E78": 1,
+          "F41": 0,
+          "I10": 0,
+          "J20": 1,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "E11": {
+          "D50": 0,
+          "E11": 19,
+          "E78": 0,
+          "F41": 1,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "E78": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 18,
+          "F41": 0,
+          "I10": 1,
+          "J20": 0,
+          "J45": 0,
+          "K29": 1,
+          "M54": 0,
+          "N39": 0
+        },
+        "F41": {
+          "D50": 0,
+          "E11": 1,
+          "E78": 0,
+          "F41": 16,
+          "I10": 1,
+          "J20": 0,
+          "J45": 1,
+          "K29": 1,
+          "M54": 0,
+          "N39": 0
+        },
+        "I10": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 20,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "J20": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 1,
+          "J20": 18,
+          "J45": 0,
+          "K29": 0,
+          "M54": 1,
+          "N39": 0
+        },
+        "J45": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 20,
+          "K29": 0,
+          "M54": 0,
+          "N39": 0
+        },
+        "K29": {
+          "D50": 0,
+          "E11": 0,
+          "E78": 0,
+          "F41": 0,
+          "I10": 1,
+          "J20": 0,
+          "J45": 0,
+          "K29": 19,
+          "M54": 0,
+          "N39": 0
+        },
+        "M54": {
+          "D50": 0,
+          "E11": 1,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 19,
+          "N39": 0
+        },
+        "N39": {
+          "D50": 0,
+          "E11": 2,
+          "E78": 0,
+          "F41": 0,
+          "I10": 0,
+          "J20": 0,
+          "J45": 0,
+          "K29": 0,
+          "M54": 0,
+          "N39": 18
+        }
+      },
+      "n_test": 200,
+      "train_seconds": 4.908,
+      "p50_ms": 2.85,
+      "p95_ms": 4.32,
+      "total_ms": 629.05,
+      "cost_usd": 0.0,
+      "trained": true,
+      "notes": "all-MiniLM-L6-v2 embeddings (384d) + logistic regression. Semantic features, same head as the baseline.",
+      "errors": [
+        {
+          "note_id": "N-00012",
+          "expected": "E11",
+          "predicted": "F41",
+          "confidence": 0.1959,
+          "margin": 0.0027,
+          "text": "Follow-up appointment. Presenting with palpitations. Impaired glucose tolerance. Abnormal bloods. Per protocol."
+        },
+        {
+          "note_id": "N-00447",
+          "expected": "J20",
+          "predicted": "M54",
+          "confidence": 0.3426,
+          "margin": 0.0045,
+          "text": "Consultation: aching lower back. History irritable bowel syndrome, examination no abdominal tenderness. Sore throat. Chest clear. Headache. Per protocol."
+        },
+        {
+          "note_id": "N-00448",
+          "expected": "J20",
+          "predicted": "I10",
+          "confidence": 0.4042,
+          "margin": 0.1376,
+          "text": "Seen in clinic, main complaint dizziness. Past history abnormal blood glucose. Fever. Sore throat. Productive cough. Headache. Also reduced range of movement. Consent obtained."
+        },
+        {
+          "note_id": "N-00634",
+          "expected": "D50",
+          "predicted": "E78",
+          "confidence": 0.5316,
+          "margin": 0.3617,
+          "text": "Seen in clinic, main complaint episodic fatigue. Past history raised cholesterol. Fatigue. Dizziness."
+        },
+        {
+          "note_id": "N-00684",
+          "expected": "D50",
+          "predicted": "E11",
+          "confidence": 0.3003,
+          "margin": 0.0518,
+          "text": "Consultation: episodic fatigue. History irritable bowel syndrome, examination no abdominal tenderness. Fatigue. Also poor glycaemic control."
+        },
+        {
+          "note_id": "N-00713",
+          "expected": "D50",
+          "predicted": "J20",
+          "confidence": 0.3154,
+          "margin": 0.0551,
+          "text": "Follow-up appointment. Presenting with persistent cough. Pallor. Weight loss."
+        },
+        {
+          "note_id": "N-01106",
+          "expected": "N39",
+          "predicted": "E11",
+          "confidence": 0.4215,
+          "margin": 0.1862,
+          "text": "breathlessness noted on review. Investigations: lipid profile and HbA1c. Suprapubic tenderness. Micturition. Dysuria. Recent viral illness. Also metformin."
+        },
+        {
+          "note_id": "N-01109",
+          "expected": "N39",
+          "predicted": "E11",
+          "confidence": 0.4737,
+          "margin": 0.0238,
+          "text": "Patient presents with irritability for 9 days. Dysuria. Urinary frequency. Raised inflammatory markers. Also HbA1c 9.0."
+        },
+        {
+          "note_id": "N-01246",
+          "expected": "K29",
+          "predicted": "I10",
+          "confidence": 0.3909,
+          "margin": 0.1809,
+          "text": "Referral for dizziness. On examination no red flags. Heartburn. Also panic attacks."
+        },
+        {
+          "note_id": "N-01454",
+          "expected": "M54",
+          "predicted": "E11",
+          "confidence": 0.3791,
+          "margin": 0.2324,
+          "text": "thirst and increased fluid intake noted on review. Investigations: lipid profile and HbA1c. Mechanical. No red flags. Also palpitations."
+        },
+        {
+          "note_id": "N-01660",
+          "expected": "E78",
+          "predicted": "K29",
+          "confidence": 0.3572,
+          "margin": 0.0517,
+          "text": "abdominal discomfort noted on review. Investigations: urinalysis and urine culture. Repeat profile. Raised total cholesterol and triglycerides, dietary advice given."
+        },
+        {
+          "note_id": "N-01687",
+          "expected": "E78",
+          "predicted": "I10",
+          "confidence": 0.4133,
+          "margin": 0.1622,
+          "text": "reduced exercise tolerance noted on review. Ivestigations: full blood count and biochemistry. On statin. Elevated blood pressure. Patient advised to continue medication."
+        },
+        {
+          "note_id": "N-01802",
+          "expected": "F41",
+          "predicted": "K29",
+          "confidence": 0.385,
+          "margin": 0.2184,
+          "text": "Seen in clinic, main complaint chest discomfort. Past history no significant past history. Racing thoughts. Palpitations. Headache. Also acid reflux."
+        },
+        {
+          "note_id": "N-01816",
+          "expected": "F41",
+          "predicted": "J45",
+          "confidence": 0.4293,
+          "margin": 0.0883,
+          "text": "Consultation: chest discomfort. History smoker, examination observations stable. Panic attacks. Restlessness. Poor sleep. Alsoreversible obstruction. Patient advised to continue medication."
+        },
+        {
+          "note_id": "N-01819",
+          "expected": "F41",
+          "predicted": "I10",
+          "confidence": 0.4529,
+          "margin": 0.2624,
+          "text": "Consultation: dizziness. History previous anaemia, examination observations stable. Palpitations. Per protocol."
+        },
+        {
+          "note_id": "N-01859",
+          "expected": "F41",
+          "predicted": "E11",
+          "confidence": 0.2765,
+          "margin": 0.0584,
+          "text": "generalised fatigue noted on review. Investigations: lipid profile and HbA1c. Difficulty concentrating. Restlessness."
+        }
+      ]
+    }
+  ]
+}
