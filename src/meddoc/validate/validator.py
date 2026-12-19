@@ -25,6 +25,7 @@ from typing import Any
 from meddoc.common.config import get_settings
 from meddoc.datagen.schemas import DocumentTruth
 from meddoc.extract.schemas import ExtractedClaim, ExtractedLab
+from meddoc.rag.stage import PolicyStage
 from meddoc.validate.engine import RuleEngine
 from meddoc.validate.schemas import (
     ValidationContext,
@@ -32,7 +33,9 @@ from meddoc.validate.schemas import (
 )
 
 
-def context_from_truth(truth: DocumentTruth) -> ValidationContext:
+def context_from_truth(
+    truth: DocumentTruth, policy_stage: PolicyStage | None = None
+) -> ValidationContext:
     """Build a validation context from a ground-truth document pair.
 
     We translate the *generator's* truth into the *extractor's* schema.
@@ -42,6 +45,12 @@ def context_from_truth(truth: DocumentTruth) -> ValidationContext:
     them here -- rather than making one schema do both jobs -- keeps the
     extractor's contract (optional fields, boxes, missing-field tracking)
     free of the generator's assumptions.
+
+    When a ``policy_stage`` is supplied, the coverage map is populated
+    too, which is what makes the two coverage rules fire. The ICD code
+    comes from the claim itself here, because the ground truth already
+    knows the intended diagnosis -- in the real pipeline M5's
+    classifier supplies it instead.
     """
     lab = truth.lab_report
     claim = truth.claim_form
@@ -79,15 +88,26 @@ def context_from_truth(truth: DocumentTruth) -> ValidationContext:
         ],
     )
 
-    return ValidationContext(lab=extracted_lab, claim=extracted_claim)
+    ctx = ValidationContext(
+        lab=extracted_lab,
+        claim=extracted_claim,
+        icd10_code=claim.icd10_code or None,
+    )
+    if policy_stage is not None:
+        policy_stage.annotate(ctx)
+    return ctx
 
 
-def validate_truth_file(path: Path, engine: RuleEngine | None = None) -> ValidationReport:
+def validate_truth_file(
+    path: Path,
+    engine: RuleEngine | None = None,
+    policy_stage: PolicyStage | None = None,
+) -> ValidationReport:
     """Adjudicate one claim from its ground-truth file."""
     engine = engine or RuleEngine()
     payload = json.loads(path.read_text(encoding="utf-8"))
     truth = DocumentTruth.model_validate(payload)
-    ctx = context_from_truth(truth)
+    ctx = context_from_truth(truth, policy_stage=policy_stage)
     return engine.validate(ctx)
 
 
@@ -124,6 +144,7 @@ def validate_dataset(
     truth_dir: Path | None = None,
     engine: RuleEngine | None = None,
     limit: int | None = None,
+    policy_stage: PolicyStage | None = None,
 ) -> ValidationSummary:
     """Run the ruleset over every ground-truth claim in the dataset.
 
@@ -131,6 +152,11 @@ def validate_dataset(
     generator, giving an accuracy number and a confusion matrix. That
     matrix is the deliverable of M4: it shows *which* decisions we get
     wrong, not just how many.
+
+    Passing a ``policy_stage`` turns on the two coverage rules, which
+    is what M6 adds. Without it, they stay dormant and the accuracy
+    number reflects the M4 ruleset alone -- which is exactly the
+    before/after comparison the milestone is meant to show.
     """
     engine = engine or RuleEngine()
     if truth_dir is None:
@@ -144,7 +170,7 @@ def validate_dataset(
     for path in paths:
         payload = json.loads(path.read_text(encoding="utf-8"))
         truth = DocumentTruth.model_validate(payload)
-        report = engine.validate(context_from_truth(truth))
+        report = engine.validate(context_from_truth(truth, policy_stage=policy_stage))
 
         summary.n_claims += 1
         summary.decisions[report.decision] += 1

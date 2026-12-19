@@ -158,6 +158,29 @@ class Generator:
             return None
         return self._pick(partners)
 
+    @staticmethod
+    def _unlisted_tests(diagnosis: Diagnosis) -> list[str]:
+        """Tests the policy neither covers nor excludes for this diagnosis.
+
+        These are the "plausible but not scheduled" investigations: a
+        real outpatient claim might include one, but the schedule for
+        this diagnosis says nothing about it. That is a *different*
+        situation from an explicit exclusion, and the coverage rules
+        treat it differently -- review, not reject.
+
+        Returning the real test names (not procedure codes) keeps the
+        injected item looking like something a clinic would actually
+        put on a claim form, so the OCR and extraction stages see the
+        same kind of text they see everywhere else.
+        """
+        covered = set(diagnosis.typical_tests)
+        excluded = set(diagnosis.excluded_tests)
+        return [
+            test.name
+            for test in LAB_TESTS
+            if test.name not in covered and test.name not in excluded
+        ]
+
     def _member_id(self) -> str:
         return f"MEM{self.faker.random_int(min=100000, max=999999)}"
 
@@ -268,12 +291,22 @@ class Generator:
         )
 
         # --- billed items ---
+        #
+        # A legitimate claim bills only what the policy covers for this
+        # diagnosis. That sounds obvious, but it is load-bearing: the
+        # coverage rules distinguish three states -- "covered",
+        # "excluded" and "not listed" -- and an item the policy never
+        # mentions is the *unsupported* case. If we billed arbitrary
+        # tests here, every normal claim would land in "not listed"
+        # and the rule would fire on every one of them, drowning the
+        # genuine cases.
+        #
+        # So: normal claims are drawn from the diagnosis's covered
+        # list; "not listed" and "excluded" items appear only when an
+        # anomaly deliberately injects them.
         n_items = self.py_rng.randint(2, 5)
         typical = [LAB_TESTS_BY_NAME[n] for n in diagnosis.typical_tests if n in LAB_TESTS_BY_NAME]
         picked = self.py_rng.sample(typical, min(n_items, len(typical)))
-        if len(picked) < n_items:
-            extras = [t for t in LAB_TESTS if t not in picked]
-            picked.extend(self.py_rng.sample(extras, min(n_items - len(picked), len(extras))))
         billed = [
             BilledItem(
                 code=test.code,
@@ -353,30 +386,34 @@ class Generator:
             truth.expected_decision = "REVIEW"
 
         elif kind == "unsupported_test":
-            # A billed test that is excluded for this diagnosis.
-            excluded = diagnosis.excluded_tests
-            if excluded:
-                name = excluded[self.py_rng.randrange(len(excluded))]
+            # A billed test the policy does not mention for this
+            # diagnosis: neither covered nor explicitly excluded.
+            #
+            # This is deliberately *not* the same defect as
+            # ``coverage_exclusion``. The policy distinguishes "you
+            # may not bill this" from "this needs a clinical
+            # justification you have not supplied", and the two
+            # deserve different outcomes: an explicit exclusion is
+            # rejected, an unlisted item goes to a reviewer. If both
+            # anomalies billed from the excluded list, one of the two
+            # rules would never fire and the other would fire twice.
+            unlisted = self._unlisted_tests(diagnosis)
+            if unlisted:
+                name = unlisted[self.py_rng.randrange(len(unlisted))]
                 test = LAB_TESTS_BY_NAME.get(name)
-                if test is None:
-                    # Not a lab test (e.g. MRI). Use it as a procedure code.
-                    truth.claim_form.billed_items.append(
-                        BilledItem(
-                            code=f"PROC-{name.upper().replace(' ', '-')}", name=name, amount=1200.0
-                        )
-                    )
-                else:
-                    truth.claim_form.billed_items.append(
-                        BilledItem(code=test.code, name=test.name, amount=95.0)
-                    )
+                code = test.code if test is not None else f"PROC-{name.upper().replace(' ', '-')}"
+                amount = 95.0 if test is not None else 1200.0
+                truth.claim_form.billed_items.append(
+                    BilledItem(code=code, name=name, amount=amount)
+                )
                 truth.anomalies.append(
                     Anomaly(
                         kind="unsupported_test",
-                        detail=f"{name} is not covered for {diagnosis.code}",
+                        detail=f"{name} is not listed as covered for {diagnosis.code}",
                     )
                 )
                 truth.expected_coverage = False
-                truth.expected_decision = "REJECT"
+                truth.expected_decision = "REVIEW"
             else:
                 # Fall back to a missing field.
                 truth.claim_form.diagnosis_text = ""

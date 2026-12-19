@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen validate-claims bench-icd
+.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen validate-claims bench-icd bench-rag
 
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
@@ -40,11 +40,17 @@ bench-ocr-fast:  ## Quick OCR benchmark on 10 documents, Tesseract only
 bench-extract:  ## Compare extractors (regex vs LLM) on field-level F1 (M3)
 	$(PY) scripts/bench_extract.py --limit 30
 
-validate-claims:  ## Run the M4 rule engine over the dataset
+validate-claims:  ## Run the rule engine over the dataset
 	$(PY) scripts/validate_claims.py --out data/results/validation_summary.json
+
+validate-claims-policy:  ## Run the rule engine with the M6 policy stage, before/after
+	$(PY) scripts/validate_claims.py --policy --out data/results/validation_summary.json
 
 bench-icd:  ## Compare the ICD-10 classifiers on one split (M5)
 	$(PY) scripts/bench_icd.py --out data/results/icd_benchmark.json
+
+bench-rag:  ## Benchmark the policy retrieval layer (M6)
+	$(PY) scripts/bench_rag.py --embed --out data/results/rag_benchmark.json
 
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) -m meddoc.pipeline

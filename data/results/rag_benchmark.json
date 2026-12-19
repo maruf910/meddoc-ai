@@ -1,0 +1,33 @@
+{
+  "corpus": "data/policies/corpus.json",
+  "n_chunks": 24,
+  "n_facts": 24,
+  "embedded": true,
+  "build_seconds": 5.513,
+  "parser": {
+    "n_diagnoses": 10,
+    "covered_facts_parsed": 33,
+    "excluded_facts_parsed": 34,
+    "problems": [],
+    "ok": true
+  },
+  "decisions": {
+    "n_probes": 67,
+    "accuracy": 1.0,
+    "confusion": {
+      "covered->covered": 33,
+      "excluded->excluded": 34
+    },
+    "wrong": []
+  },
+  "latency": {
+    "n_calls": 400,
+    "total_seconds": 0.0019,
+    "ms_per_lookup": 0.0048,
+    "lookups_per_second": 208491.7
+  },
+  "search": {
+    "n_probes": 8,
+    "accuracy": 0.875
+  }
+}

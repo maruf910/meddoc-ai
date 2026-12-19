@@ -23,6 +23,7 @@ from meddoc.extract.schemas import (
     ExtractedLab,
     ExtractedLabResult,
 )
+from meddoc.rag.index import CoverageDecision
 from meddoc.validate import (
     RuleEngine,
     Severity,
@@ -432,10 +433,47 @@ def test_coverage_rejects_an_excluded_item() -> None:
     claim = make_claim(
         billed_items=[ExtractedBilledItem(code="PROC-MRI-BRAIN", name="MRI Brain", amount=1200.0)]
     )
-    ctx = make_ctx(claim=claim, coverage_by_item={"PROC-MRI-BRAIN": False})
+    ctx = make_ctx(
+        claim=claim,
+        coverage_by_item={
+            "PROC-MRI-BRAIN": CoverageDecision(
+                code="PROC-MRI-BRAIN",
+                name="MRI Brain",
+                status="excluded",
+                citations=["policy_01 / Section 3: ..."],
+            )
+        },
+    )
     findings = rule_coverage(ctx)
     assert len(findings) == 1
     assert findings[0].severity is Severity.REJECT
+
+
+def test_coverage_carries_the_citation_into_the_finding() -> None:
+    """A rejection without a citation is not defensible.
+
+    A reviewer who is told "this claim was rejected" and nothing else
+    has to take the system's word for it. The citation is what makes
+    the decision checkable.
+    """
+    claim = make_claim(
+        billed_items=[ExtractedBilledItem(code="PROC-MRI-BRAIN", name="MRI Brain", amount=1200.0)]
+    )
+    ctx = make_ctx(
+        claim=claim,
+        coverage_by_item={
+            "PROC-MRI-BRAIN": CoverageDecision(
+                code="PROC-MRI-BRAIN",
+                name="MRI Brain",
+                status="excluded",
+                citations=["policy_01 / Section 3: The following items are not covered..."],
+            )
+        },
+    )
+    findings = rule_coverage(ctx)
+    assert findings[0].detail["citations"] == [
+        "policy_01 / Section 3: The following items are not covered..."
+    ]
 
 
 def test_unsupported_test_is_silent_before_the_policy_stage_runs() -> None:
@@ -446,8 +484,34 @@ def test_unsupported_test_reviews_an_item_the_policy_does_not_cover() -> None:
     claim = make_claim(
         billed_items=[ExtractedBilledItem(code="LAB-CBC", name="CBC", amount=100.0)]
     )
-    ctx = make_ctx(claim=claim, coverage_by_item={"LAB-CBC": False})
-    # Explicitly excluded -> REJECT, not merely unsupported.
+    ctx = make_ctx(
+        claim=claim,
+        coverage_by_item={
+            "LAB-CBC": CoverageDecision(code="LAB-CBC", name="CBC", status="not_listed")
+        },
+    )
+    findings = rule_unsupported_test(ctx)
+    assert len(findings) == 1
+    # REVIEW, not REJECT: the policy is silent, and silence is not
+    # a prohibition.
+    assert findings[0].severity is Severity.WARN
+
+
+def test_unsupported_test_stays_silent_for_an_explicitly_excluded_item() -> None:
+    """An excluded item is handled by ``rule_coverage``, not here.
+
+    The two rules must not both fire on the same item: the tri-state
+    decision is what tells them apart.
+    """
+    claim = make_claim(
+        billed_items=[ExtractedBilledItem(code="LAB-CBC", name="CBC", amount=100.0)]
+    )
+    ctx = make_ctx(
+        claim=claim,
+        coverage_by_item={
+            "LAB-CBC": CoverageDecision(code="LAB-CBC", name="CBC", status="excluded")
+        },
+    )
     assert rule_unsupported_test(ctx) == []
 
 

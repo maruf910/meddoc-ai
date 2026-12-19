@@ -25,6 +25,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from meddoc.extract.schemas import ExtractedClaim, ExtractedLab
+from meddoc.rag.index import CoverageDecision
 
 
 class Severity(IntEnum):
@@ -99,8 +100,18 @@ class ValidationContext(BaseModel):
     claim: ExtractedClaim
     icd10_code: str | None = None
     icd10_confidence: float | None = None
-    # Item code -> covered? Populated by the policy module.
-    coverage_by_item: dict[str, bool] = Field(default_factory=dict)
+    # Item code -> the policy's coverage decision for that item.
+    #
+    # The value is a :class:`CoverageDecision`, which is **tri-state**:
+    # "covered", "excluded", or "not_listed". A plain boolean could
+    # not express the third case, and the third case is exactly what
+    # Policy Section 5 is about -- an item the policy does not name
+    # is neither covered nor excluded, and goes to a reviewer rather
+    # than being rejected.
+    #
+    # Each decision carries the policy citation that produced it, so
+    # a finding can say *which sentence* rejected the claim.
+    coverage_by_item: dict[str, CoverageDecision] = Field(default_factory=dict)
     # Free-form notes from upstream stages.
     notes: list[str] = Field(default_factory=list)
 

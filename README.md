@@ -21,7 +21,7 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | M3 | Extractors (regex, LLM-text, LLM-vision) + Pydantic validation | ✅ done |
 | **M4** | Validation rules, cross-check, critical values, review routing | ✅ done |
 | M5 | ICD-10 classifier ×3 + confusion matrix | ✅ done |
-| M6 | Policy RAG with citations | ⬜ |
+| M6 | Policy RAG with citations | ✅ done |
 | M7 | Decision engine + end-to-end pipeline | ⬜ |
 | M8 | Evaluation harness + benchmark report | ⬜ |
 | M9 | FastAPI + Streamlit (preview after M3) | ⬜ |
@@ -620,6 +620,185 @@ make bench-icd
 
 ---
 
+## The policy layer (M6)
+
+The rule engine already knew how to *act* on a coverage decision. What
+it did not have was a way to *obtain* one, with a citation. M6 adds
+that, and it is the seam where the three coverage rules come alive.
+
+### Two ways to ask the policy, and why they are not the same
+
+```
+                      ┌──────────────────────────────┐
+   "is CT Abdomen     │  semantic search              │──▶ ranked chunks
+    covered for I10?" │  (MiniLM embeddings)          │    ("...is covered...",
+                      └──────────────────────────────┘     "...is not covered...")
+                      ┌──────────────────────────────┐
+                      │  structured lookup            │──▶ ONE decision
+                      │  (parse the policy text)      │    + the sentence
+                      └──────────────────────────────┘     that produced it
+```
+
+The second is **not** a special case of the first. A rule needs a
+decision and a citation, not a ranked list of vaguely-related
+paragraphs — and, decisively, it needs to be able to say *"the policy
+does not mention this."* Semantic search cannot express that: it
+always returns its top-*k*, however bad the match. That third state is
+precisely what Policy Section 5 is about.
+
+### The decision is tri-state, and that is the whole design
+
+| Policy says | Status | Consequence | Rule |
+|---|---|---|---|
+| listed as covered | `covered` | nothing to flag | — |
+| listed as excluded | `excluded` | **REJECT** | `rule_coverage` |
+| not mentioned at all | `not_listed` | **REVIEW** | `rule_unsupported_test` |
+
+A boolean — "is this covered?" — cannot hold the third case, and the
+third case is where the interesting work is. An item the policy does
+not name is *neither* covered nor excluded; it needs a clinical
+justification nobody has supplied. Rejecting it would be inventing a
+policy clause, and approving it would be inventing a coverage one.
+Review is the only honest answer.
+
+### The citation travels with the finding
+
+```
+[REJECT] coverage_exclusion: MRI Brain (PROC-MRI-BRAIN) is excluded by the coverage policy
+    cite: policy_01 / Section 3: Exclusions and Non-Covered Items: The following items
+          are not covered for members with Type 2 diabetes mellitus (ICD-10 E11) ...
+```
+
+A rejection a reviewer cannot check is not a decision, it is an
+assertion. `Finding.detail["citations"]` carries the document, the
+section and the exact sentence all the way from the policy text to
+the UI — which is also what an appeals team would paste into a
+response letter.
+
+### Results — 100 claims, with and without the policy stage
+
+| | M4 ruleset | M6 ruleset (policy stage on) |
+|---|---|---|
+| Decision accuracy | 0.9600 | **1.0000** |
+| `coverage_exclusion` hits | 0 | 3 |
+| `unsupported_test` hits | 0 | 1 |
+| `patient_name_match` | 3 | 3 |
+| `required_field` | 4 | 4 |
+| `date_consistency` | 1 | 1 |
+| `critical_lab_value` | 1 | 1 |
+
+Every rule count matches the anomaly count in the ground truth
+exactly — one-to-one, no rule firing spuriously and no anomaly
+slipping through.
+
+### Two bugs this milestone found in the *generator* and the *parser*
+
+The first version of M6 **dropped validation accuracy from 0.98 to
+0.63**. Both causes are worth writing down, because both are silent.
+
+**Bug 1 — the generator billed things the policy never mentioned.**
+Normal claims drew their billed items from the whole lab-test
+catalogue, not from the diagnosis's covered list. The policy is
+silent about a test it does not schedule, so every one of those items
+landed in `not_listed`, `rule_unsupported_test` fired on all 56 of
+them, and 33 correct APPROVEs became REVIEWs.
+
+The fix was to make the generator's behaviour match the policy's
+vocabulary: a legitimate claim bills what the schedule covers. The
+`not_listed` and `excluded` states now appear **only** when an
+anomaly deliberately injects them.
+
+**Bug 2 — the policy parser truncated a list at the first period.**
+This one is the more interesting, because the parser *looked* right.
+
+The covered list was extracted with a single regex whose terminator
+was `\.` followed by whitespace — the first period-space in the text.
+For gastritis the schedule reads:
+
+```
+... covered without prior authorisation: Complete Blood Count,
+H. Pylori Stool Antigen, Liver Function Test.
+```
+
+and the terminator fires on the period in **"H."** The parsed list
+became `("Complete Blood Count", "H")` and the other two tests were
+discarded. Those tests then read as "not covered", so every claim
+billing them was routed to review.
+
+The failure mode is what makes it worth writing down: **a truncated
+list is not a missing fact, it is a wrong fact.** The parser fails
+loudly on a list it cannot read at all; it mangles a list it
+mis-reads, and the mangling is invisible — the schedule still looks
+parsed, it just quietly stops covering two tests.
+
+The fix was to stop using one regex for the whole job. We split the
+paragraph into sentences first (the splitter knows that a single
+capital letter followed by a period is an *initial*, not a sentence
+end), then look for the lead phrase inside each sentence. The list is
+simply the rest of that sentence.
+
+```
+ before (one regex)          after (sentence-aware)
+ ─────────────────────       ─────────────────────
+ "Complete Blood Count,      "Complete Blood Count,
+  H."                         "H. Pylori Stool Antigen",
+                              "Liver Function Test"
+```
+
+`tests/test_rag.py::test_a_test_name_with_an_initial_is_not_truncated`
+is the regression test.
+
+### Retrieval quality
+
+```
+$ make bench-rag
+
+--- 2. decision accuracy (covered vs excluded) ---
+probes: 67
+accuracy: 1.0000
+
+--- 3. latency (structured lookup) ---
+per lookup: 0.0048 ms
+throughput: 208492 lookups/s
+
+--- 4. semantic search (top-3 section) ---
+accuracy: 0.8750
+```
+
+Two paths, two very different numbers, and the gap is instructive:
+
+| Path | Accuracy | Latency | Used by |
+|---|---|---|---|
+| structured lookup | 1.0000 | 0.0048 ms | the rule engine |
+| semantic search (MiniLM) | 0.8750 | 5.5 s build, ~1 ms/query | the LLM path |
+| semantic search (lexical fallback) | 0.6250 | 0.1 ms/query | offline, no model installed |
+
+The structured lookup is exact and essentially free, because it is a
+*parse*, not a *search*. The semantic path is less accurate because it
+must guess which section a question is about — and that is exactly its
+job: the LLM path asks questions ("is this specialist referral
+covered for a member with diabetes *and* hypertension?") that do not
+fit any template.
+
+Note the fallback row: the same M5 finding reappears at a different
+layer. Lexical overlap scores 0.625 because questions like *"how often
+can a member repeat the same test?"* need semantics — "repeat" is one
+word buried in a long sentence — while the embedding gets 0.875.
+**Dense representations earn their cost on paraphrase, not on
+lookup.**
+
+### Running it
+
+```bash
+make bench-rag
+make validate-claims-policy
+# or
+.venv/bin/python scripts/bench_rag.py --embed
+.venv/bin/python scripts/validate_claims.py --policy --show C-0003
+```
+
+---
+
 ## Architecture
 
 ```
@@ -647,7 +826,8 @@ make bench-icd
    └─────────┬──────────┘
              ▼
    ┌────────────────────┐
-   │ Policy RAG         │  FAISS → grounded answer + citation
+   │ Policy RAG         │  structured lookup → decision + citation
+   │                    │  semantic search  → grounded answer (LLM path)
    └─────────┬──────────┘
              ▼
    ┌────────────────────┐
@@ -764,6 +944,23 @@ Every other stage takes and returns plain data. This is the same seam a Spring
 Boot codebase uses for an outbound HTTP client: one place to add circuit
 breaking, retries, and metrics, and every caller stays testable with a fake.
 
+**The policy lookup is a parse, not a search.**
+The rule engine needs one decision per billed item, with the sentence that
+produced it. A regex over the policy text gets that exactly and costs 0.005 ms;
+an embedding search gets it approximately and costs milliseconds. Trade-off: a
+parse only works on policies that follow a template, so the semantic path stays
+in place for the LLM's free-text questions — and the parse fails loudly (no
+facts extracted) rather than guessing a partial list, because a missing fact
+reads as "not covered" and would reject a legitimate claim.
+
+**Coverage is tri-state, and "not listed" is its own outcome.**
+The policy distinguishes *you may not bill this* from *this needs a
+justification you have not supplied*. A boolean collapses them, and collapsing
+them turns every vague question into a rejection. Trade-off: three states mean
+three code paths in the rules, and every consumer of `coverage_by_item` has to
+handle the third — which is why it is a `CoverageDecision` object rather than a
+bare value, so the status and the citations travel together.
+
 ---
 
 ## Privacy note
@@ -813,7 +1010,7 @@ src/meddoc/
 ├── extract/     regex_extractor.py, llm_extractor.py, schemas.py, evaluate.py
 ├── validate/    rules.py, engine.py, schemas.py, validator.py
 ├── icd/         base.py, data.py, tfidf.py, embed.py, llm.py, benchmark.py
-├── rag/         chunk.py, index.py, answer.py
+├── rag/         chunk.py, index.py, stage.py
 ├── decision/    engine.py
 ├── eval/        metrics.py, benchmark.py, report.py
 ├── api/         main.py

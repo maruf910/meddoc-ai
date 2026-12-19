@@ -439,8 +439,8 @@ def rule_coverage(ctx: ValidationContext) -> list[Finding]:
     findings: list[Finding] = []
     for item in ctx.claim.billed_items:
         key = item.code.strip().upper()
-        covered = ctx.coverage_by_item.get(key)
-        if covered is False:
+        decision = ctx.coverage_by_item.get(key)
+        if decision is not None and decision.is_excluded:
             findings.append(
                 Finding(
                     rule_id="coverage_exclusion",
@@ -450,7 +450,14 @@ def rule_coverage(ctx: ValidationContext) -> list[Finding]:
                         f"{item.name} ({item.code}) is excluded by the coverage policy "
                         f"for this diagnosis"
                     ),
-                    detail={"code": item.code, "name": item.name},
+                    detail={
+                        "code": item.code,
+                        "name": item.name,
+                        # The citation is what makes the finding
+                        # defensible: a reviewer can read the exact
+                        # policy sentence that rejected the claim.
+                        "citations": decision.citations,
+                    },
                 )
             )
     return findings
@@ -463,10 +470,16 @@ def rule_unsupported_test(ctx: ValidationContext) -> list[Finding]:
     reviewer. So this is a WARN.
 
     Fires only when the policy stage has populated
-    ``coverage_by_item`` -- the mapping says *not covered*, but the
-    policy distinguishes "explicitly excluded" (REJECT) from "not
-    listed as supported" (REVIEW). We need the coverage map to know
-    which of the two it is.
+    ``coverage_by_item``. The policy distinguishes "explicitly
+    excluded" (REJECT, handled by ``rule_coverage``) from "not listed
+    as supported" (REVIEW, handled here), and the tri-state decision
+    is what tells them apart.
+
+    Note the asymmetry with ``rule_coverage``: a *listed* exclusion
+    is a REJECT because the policy says rejected items are rejected,
+    but an item the policy simply never mentions is only a WARN,
+    because we cannot tell whether it is excluded or whether it just
+    needs a prior authorisation.
     """
     findings: list[Finding] = []
     if not ctx.coverage_by_item:
@@ -474,8 +487,8 @@ def rule_unsupported_test(ctx: ValidationContext) -> list[Finding]:
 
     for item in ctx.claim.billed_items:
         key = item.code.strip().upper()
-        if key not in ctx.coverage_by_item:
-            # Policy knows about this code and says it is not covered.
+        decision = ctx.coverage_by_item.get(key)
+        if decision is not None and decision.status == "not_listed":
             findings.append(
                 Finding(
                     rule_id="unsupported_test",
@@ -484,7 +497,11 @@ def rule_unsupported_test(ctx: ValidationContext) -> list[Finding]:
                     message=(
                         f"{item.name} ({item.code}) is not supported by the stated diagnosis"
                     ),
-                    detail={"code": item.code, "name": item.name},
+                    detail={
+                        "code": item.code,
+                        "name": item.name,
+                        "citations": decision.citations,
+                    },
                 )
             )
     return findings
