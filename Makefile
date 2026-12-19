@@ -53,7 +53,7 @@ bench-rag:  ## Benchmark the policy retrieval layer (M6)
 	$(PY) scripts/bench_rag.py --embed --out data/results/rag_benchmark.json
 
 pipeline:  ## Run the end-to-end pipeline (M7+)
-	$(PY) -m meddoc.pipeline
+	$(PY) scripts/run_pipeline.py --extractor regex --out data/results/pipeline_regex.json
 
 eval:  ## Run the benchmark and print the comparison table (M8+)
 	$(PY) -m meddoc.eval.benchmark

@@ -22,7 +22,7 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | **M4** | Validation rules, cross-check, critical values, review routing | ✅ done |
 | M5 | ICD-10 classifier ×3 + confusion matrix | ✅ done |
 | M6 | Policy RAG with citations | ✅ done |
-| M7 | Decision engine + end-to-end pipeline | ⬜ |
+| M7 | Decision engine + end-to-end pipeline | ✅ done |
 | M8 | Evaluation harness + benchmark report | ⬜ |
 | M9 | FastAPI + Streamlit (preview after M3) | ⬜ |
 | M10 | Docker + `make all` + README polish | ⬜ |
@@ -799,6 +799,141 @@ make validate-claims-policy
 
 ---
 
+## The decision engine and the end-to-end pipeline (M7)
+
+Every milestone so far built one stage. M7 is the wire that runs a
+scanned claim pair through all of them:
+
+```
+lab scan   ──▶ OCR ──▶ extraction ──┐
+claim scan ──▶ OCR ──▶ extraction ──┼──▶ ICD-10 ──▶ policy ──▶ validation ──▶ decision
+                                    │    codebook    tri-state    rules        APPROVE
+                                    │                                          REJECT
+                                    │                                          REVIEW
+                                    └─ regex | llm-text | llm-vision
+```
+
+One claim is 200% OCR (two documents) and a few milliseconds of
+everything else. The pipeline reads scans and produces decisions; it
+never reads the truth files — the evaluation script compares afterwards.
+
+### The one property that matters: it can raise, never lower
+
+The rule engine has already decided. The decision engine's escalation
+ladder can only **raise** a decision to REVIEW:
+
+| Check | Fails when | Outcome |
+|---|---|---|
+| rule engine | — | `report.decision` stands |
+| ICD confidence | `< 0.60` | REVIEW |
+| ICD margin to runner-up | `< 0.25` | REVIEW |
+| mean OCR confidence | `< 0.55` | REVIEW |
+| required fields unreadable | `> 2` | REVIEW |
+
+`_raise_to_review` returns `REJECT` unchanged for a `REJECT`, and
+`REVIEW` otherwise. No amount of stage confidence turns a policy
+rejection into an approval — that asymmetry is the safety property, and
+`test_the_escalation_ladder_never_rescues_a_reject` pins it.
+
+The reason string is assembled to be *actionable*: "ICD-10 code E11 is
+not clearly ahead of the runner-up (I10 (80%))" is a queue item;
+"please review" is not.
+
+### Policy Section 6 needs a lookup, not a classifier
+
+The M5 classifiers read a clinical note and infer the condition. A claim
+form carries one line that *names* it ("T2DM, known case"). On the real
+scans the M5 TF-IDF model gets 0.13–0.42 confidence on those phrases —
+not one claim clears 0.60, and every claim becomes a REVIEW. Policy
+Section 6 says to pick "the code whose description best matches the
+documented diagnosis text", which is a description match. So the
+pipeline's ICD stage is `CodebookIcdClassifier`: normalise text, compare
+against each code's label/short form/aliases, score. Exact = 1.0, a
+whole-token alias in the text = 0.9+, else a character-level similarity
+(which is what lets "fron deficiency anaemia" still find D50 at 0.96).
+
+### A stage that fails degrades; it does not abort
+
+Extraction returns `(extraction, error)` rather than raising. A crash in
+one claim becomes a REVIEW with a `pipeline_error` finding, not a dead
+batch. The `run_batch` loop wraps every claim; 100 unreadable scans
+produce 100 REVIEW decisions and no exception.
+
+### Results — 100 claims, real Tesseract OCR, regex extractor
+
+| | |
+|---|---|
+| Decision accuracy | **0.8000** (80/100) |
+| Decisions | APPROVE 69 · REJECT 19 · REVIEW 12 |
+| OCR mean / total p50 / p95 | 1318 ms · 1310 ms · 1653 ms |
+| Extract / ICD / validation | 0.2 ms · 0.4 ms · <1 ms (per claim) |
+| Cost | $0 (regex) |
+| Mean OCR confidence | 0.8147 |
+
+Confusion (expected → actual):
+
+| | |
+|---|---|
+| APPROVE → APPROVE | 69 |
+| APPROVE → REJECT | 14 |
+| APPROVE → REVIEW | 4 |
+| REVIEW → REVIEW | 8 |
+| REVIEW → REJECT | 2 |
+| REJECT → REJECT | 3 |
+
+All 20 misses are downstream of one thing: **OCR-damaged tables**. None
+is a rule bug. 16 of the 20 involve `total_amount_consistency` — a
+garbled billed-item row is dropped, so `sum(items) != total` and the
+claim is rejected for arithmetic the *scan* broke. `critical_lab_value`
+is in two of those: once true (C-0062, Sodium 180), once false from a
+lost decimal point ("Serum Creatinine 13 mg/dL" for 1.3, C-0036). The
+remaining four APPROVE→REVIEW are `required_field` from a destroyed row.
+This number (0.80) is the honest end-to-end figure on scans; the M6
+1.00 was clean text.
+
+### What the milestone found
+
+**The accuracy formula was wrong.** `scripts/run_pipeline.py` divided
+the correct count by `len(confusion)` — the number of distinct cells
+(8), not the number of claims (100) — and printed `8.4286`. Fixed to
+divide by `sum(confusion.values())`.
+
+**`unsupported_test` fired 26 times instead of once.** OCR-garbled test
+names ("HbAtc", "Compiete Blood Count", "Urine Cuiture") failed the
+exact `_normalise_test_name` match against the policy's names and read
+as "not covered". A `SequenceMatcher` fallback at threshold 0.75 —
+garbled spellings score 0.75–0.95, distinct policy tests at most 0.69
+("Liver Function Test" vs "Pulmonary Function Test" = 0.688) — took the
+hits from 26 over 100 claims to 1.
+
+**A blank line inside RESULTS truncated the table.** 40 of 100 degraded
+labs put a blank line *between* rows; a blank-line terminator lost the
+rest of the section (85/100 labs affected, 437/776 rows extracted).
+Sections now end only at the next heading; `_RESULT_LINE` accepts short
+runs of junk between fields ("mg/dL. Flag: N", "[N}") — 580/776 rows.
+The same class of fix: amounts written "220,71", "1191 85", "1 180.31"
+now parse via `_parse_amount`, and OCR lowercased codes ("LAB-cBC")
+upper-case to `LAB-CBC`.
+
+The leftovers are the honest floor of a regex pipeline: a row that is
+not text (“Laecac | CompkteBiond Gout”) cannot be parsed by any regex,
+and the four hopeless claims (C-0030, C-0039, C-0046, C-0077, mean OCR
+confidence 0.12–0.26) land in the right place: REVIEW.
+
+### Running it
+
+```bash
+make pipeline
+# or
+.venv/bin/python scripts/run_pipeline.py --extractor regex --out data/results/pipeline_regex.json
+.venv/bin/python scripts/run_pipeline.py --show C-0024   # full reasoning for one claim
+```
+
+`--extractor llm-text` swaps the one variable stage; everything
+downstream is identical (needs `ANTHROPIC_API_KEY`).
+
+---
+
 ## Architecture
 
 ```
@@ -866,6 +1001,7 @@ make bench-extract  # regex vs LLM extractors, field-level F1 (M3)
 make cache-demo   # prove the LLM cache works (see below)
 make trace-llm      # step-by-step tour of the LLM client (offline-safe)
 make trace-datagen  # step-by-step tour of the data generator
+make pipeline     # end-to-end pipeline over 100 claims (M7, ~2 min OCR)
 make all          # data → pipeline → evaluation (available from M10)
 ```
 
@@ -961,6 +1097,23 @@ three code paths in the rules, and every consumer of `coverage_by_item` has to
 handle the third — which is why it is a `CoverageDecision` object rather than a
 bare value, so the status and the citations travel together.
 
+**The decision engine can raise a decision, never lower one.**
+The rule engine owns the policy verdict; the decision engine adds
+escalation (low OCR confidence, ambiguous ICD code, unreadable fields)
+and assembles the explanation. Making escalation one-way is the safety
+property: no stage metadata can turn a REJECT into an APPROVE. Trade-off:
+a truly bad claim that should be rejected on arithmetic can still land
+on REVIEW if the scan is bad enough — the right failure direction for a
+claims processor, but it means REVIEW is a real queue, not a formality.
+
+**The pipeline's ICD stage is a codebook lookup, not the M5 classifier.**
+Policy Section 6 asks for the code whose description matches the
+documented diagnosis text — a one-line phrase that names the condition.
+The note-trained TF-IDF classifier scores 0.13–0.42 on such phrases.
+Trade-off: the codebook only knows the codes the catalogue owns (fine for
+a closed formulary, would need a full ICD-10 dictionary in production)
+and it trusts the form's own wording rather than a clinical inference.
+
 ---
 
 ## Privacy note
@@ -1009,9 +1162,10 @@ src/meddoc/
 ├── ocr/         base.py, tesseract.py, easyocr_engine.py, preprocess.py, pdf.py
 ├── extract/     regex_extractor.py, llm_extractor.py, schemas.py, evaluate.py
 ├── validate/    rules.py, engine.py, schemas.py, validator.py
-├── icd/         base.py, data.py, tfidf.py, embed.py, llm.py, benchmark.py
+├── icd/         base.py, data.py, tfidf.py, embed.py, llm.py, benchmark.py, codebook.py
 ├── rag/         chunk.py, index.py, stage.py
 ├── decision/    engine.py
+├── pipeline.py  the end-to-end orchestrator (M7)
 ├── eval/        metrics.py, benchmark.py, report.py
 ├── api/         main.py
 └── ui/          app.py

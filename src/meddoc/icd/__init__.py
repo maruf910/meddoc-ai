@@ -21,5 +21,6 @@ results in ``data/results/icd_benchmark.json``.
 """
 
 from meddoc.icd.base import IcdClassifier, IcdExample, IcdPrediction
+from meddoc.icd.codebook import CodebookIcdClassifier
 
-__all__ = ["IcdClassifier", "IcdExample", "IcdPrediction"]
+__all__ = ["CodebookIcdClassifier", "IcdClassifier", "IcdExample", "IcdPrediction"]

@@ -51,6 +51,7 @@ hypertension?" is not a lookup, it is a question.
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 from dataclasses import dataclass, field, replace
@@ -541,11 +542,31 @@ class PolicyIndex:
         filler words are ignored -- because the OCR may have
         introduced noise into the name, and a policy that cannot be
         matched is a policy that cannot reject anything.
+
+        OCR also swaps *letters inside* a name ("HbAtc", "Compiete
+        Blood Count"), which normalisation cannot fix. So after an
+        exact normalised match we fall back to a character-level
+        similarity ratio, with a floor high enough to keep distinct
+        tests apart: measured against the corpus, garbled spellings
+        score 0.75-0.95 against the right test, while the closest
+        two *different* policy tests ("Liver Function Test" vs
+        "Pulmonary Function Test") score 0.69. A name that matches
+        nothing -- "Vitamin D" for an E11 claim with no Vitamin D
+        schedule -- stays unmatched because the policy's own list
+        contains no vaguely-similar name for it: the ratio is taken
+        against the *policy's* names, not against the whole codebook.
         """
         target = _normalise_test_name(name)
         if not target:
             return False
-        return any(_normalise_test_name(candidate) == target for candidate in candidates)
+        normalised = [_normalise_test_name(candidate) for candidate in candidates]
+        if any(candidate == target for candidate in normalised):
+            return True
+        return any(
+            difflib.SequenceMatcher(None, target, candidate).ratio() >= NAME_MATCH_THRESHOLD
+            for candidate in normalised
+            if candidate
+        )
 
     # --- policy questions ----------------------------------------------------
 
@@ -559,6 +580,12 @@ class PolicyIndex:
             if _REPEAT_PATTERN.search(fact.text):
                 return fact
         return None
+
+
+# How similar a OCR-garbled test name must be to a policy-named test to
+# count as that test. See ``_names_match``: garbled spellings measured
+# at 0.75-0.95, distinct policy tests at most 0.69.
+NAME_MATCH_THRESHOLD = 0.75
 
 
 def _normalise_test_name(name: str) -> str:

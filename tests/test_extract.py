@@ -17,6 +17,8 @@ from meddoc.extract.evaluate import (
 )
 from meddoc.extract.regex_extractor import (
     _BILLED_LINE,
+    _fix_identifier,
+    _parse_amount,
     extract_claim,
     extract_claim_id,
     extract_lab,
@@ -129,7 +131,7 @@ def test_label_without_colon_still_matches() -> None:
 
 
 def test_patient_label_does_not_match_inside_outpatient() -> None:
-    """"Outpatient Claim Form - Member Copy" is not a patient name."""
+    """ "Outpatient Claim Form - Member Copy" is not a patient name."""
     text = "Outpatient Claim Form - Member Copy\n" + CLAIM_TEXT
     claim = extract_claim(OcrResult(text=text))
     assert claim.patient == "Jean Warren"
@@ -210,6 +212,87 @@ Chest X-Ray Negative - N 0 - 0
     assert lab.results[1].test == "Chest X-Ray"
     assert lab.results[1].value == "Negative"
     assert lab.results[1].flag == "N"
+
+
+def test_a_blank_line_inside_results_does_not_truncate_the_section() -> None:
+    """Degraded scans put a blank line *between* table rows (40/100 labs).
+
+    A blank-line terminator cut the table at the first gap and lost the
+    rest of the section. Only the next section heading ends a section.
+    """
+    text = """\
+RESULTS
+Random Glucose: 83 mg/dL   Flag: N
+
+ESR: 33 mm/hr   Flag: H
+Urinalysis: Negative   Flag: N
+"""
+    lab = extract_lab(OcrResult(text=text))
+    assert [r.test for r in lab.results] == ["Random Glucose", "ESR", "Urinalysis"]
+
+
+def test_result_line_tolerates_junk_between_fields() -> None:
+    """OCR puts stray punctuation between the unit and the flag."""
+    text = """\
+RESULTS
+Serum Urea: 13.3 mg/dL. Flag: N
+ESR 9 mm/hr [N}
+"""
+    lab = extract_lab(OcrResult(text=text))
+    assert len(lab.results) == 2
+    assert lab.results[0].value == "13.3"
+    assert lab.results[0].unit == "mg/dL"
+    assert lab.results[0].flag == "N"
+    assert lab.results[1].value == "9"
+    assert lab.results[1].flag == "N"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("220.71", 220.71),
+        ("220,71", 220.71),  # comma decimal point
+        ("1191 85", 1191.85),  # space for the decimal point
+        ("1 180.31", 1180.31),  # space for the thousands separator
+        ("1,234.56", 1234.56),
+        ("832.26", 832.26),
+    ],
+)
+def test_parse_amount_tolerates_ocr_punctuation_slips(raw: str, expected: float) -> None:
+    assert _parse_amount(raw) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("MEMS51155", "MEM551155"),  # S for 5
+        ("MRNS507203", "MRN507203"),  # stray S prefix
+        ("MEM4O0047", "MEM400047"),  # O for 0
+        ("MRN478998", "MRN478998"),  # clean
+        ("MEMONIOA", "MEMONIOA"),  # garbage is kept, not invented
+    ],
+)
+def test_fix_identifier_repairs_ocr_digit_confusions(raw: str, expected: str) -> None:
+    assert _fix_identifier(raw) == expected
+
+
+def test_uppercased_billed_code_and_comma_decimal_amount_parse() -> None:
+    """OCR flips case in codes and turns the decimal point into a comma."""
+    text = """\
+BILLED ITEMS
+Item Code Description Amount (AED)
+LAB-cBC Complete Blood Count 220,71
+"""
+    claim = extract_claim(OcrResult(text=text))
+    assert len(claim.billed_items) == 1
+    assert claim.billed_items[0].code == "LAB-CBC"
+    assert claim.billed_items[0].amount == pytest.approx(220.71)
+
+
+def test_total_amount_tolerates_space_separated_digit_groups() -> None:
+    text = "Total Claim Amount (AED): 1 180.31\n"
+    claim = extract_claim(OcrResult(text=text))
+    assert claim.total_amount == pytest.approx(1180.31)
 
 
 def test_missing_fields_are_reported_not_guessed() -> None:
