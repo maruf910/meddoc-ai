@@ -1,0 +1,9 @@
+# Streamlit settings for this project.
+# headless = true skips the first-run "enter your email" prompt, which
+# otherwise blocks the app from starting when launched from an IDE.
+[server]
+headless = true
+port = 8501
+
+[browser]
+gatherUsageStats = false
