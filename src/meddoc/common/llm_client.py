@@ -40,20 +40,21 @@ from meddoc.common.logging import get_logger
 logger = get_logger("llm")
 
 # --- pricing (USD per 1M tokens) -------------------------------------------
-# Order matters: longer model id first so prefix matching works.
+# Source: https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-12-20).
+# Order matters: prefix matching returns the FIRST hit, so the more specific
+# id ("claude-sonnet-5-5") must come before the shorter one ("claude-sonnet-5").
+# Haiku 5.5 prices are for prompts up to 100k tokens (every prompt here is).
 MODEL_PRICING: dict[str, tuple[float, float]] = {
-    "claude-opus-5": (15.0, 75.0),
-    "claude-sonnet-5": (3.0, 15.0),
-    "claude-haiku-5": (1.0, 5.0),
-    "claude-opus-4": (15.0, 75.0),
+    "claude-opus-5-5": (4.0, 20.0),
+    "claude-sonnet-5-5": (2.0, 10.0),
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-opus-5": (5.0, 25.0),
+    "claude-sonnet-5": (2.0, 10.0),
+    "claude-opus-4": (5.0, 25.0),
     "claude-sonnet-4": (3.0, 15.0),
     "claude-haiku-4": (1.0, 5.0),
-    "claude-3-7-sonnet": (3.0, 15.0),
-    "claude-3-5-haiku": (0.8, 4.0),
-    "claude-3-5-sonnet": (3.0, 15.0),
-    "claude-3-opus": (15.0, 75.0),
 }
-DEFAULT_PRICING = (3.0, 15.0)
+DEFAULT_PRICING = (2.0, 10.0)
 
 
 def price_for(model: str) -> tuple[float, float]:
@@ -81,6 +82,15 @@ class Usage:
     requests: int = 0
     cache_hits: int = 0
     cost_usd: float = 0.0
+    # What the cache hits *would* have cost. Benchmarks report
+    # cost_usd + saved_usd as the true per-document price, so a re-run
+    # served from cache does not look free.
+    saved_usd: float = 0.0
+
+    @property
+    def list_cost_usd(self) -> float:
+        """Cost as if nothing had been cached: the production price."""
+        return self.cost_usd + self.saved_usd
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -89,6 +99,7 @@ class Usage:
             "requests": self.requests,
             "cache_hits": self.cache_hits,
             "cost_usd": round(self.cost_usd, 8),
+            "saved_usd": round(self.saved_usd, 8),
         }
 
 
@@ -217,6 +228,7 @@ class LLMClient:
             return None
         usage = Usage(**raw["usage"])
         self.total_usage.cache_hits += 1
+        self.total_usage.saved_usd += usage.cost_usd
         self.total_usage.requests += 1
         return LLMResponse(
             text=raw["text"],

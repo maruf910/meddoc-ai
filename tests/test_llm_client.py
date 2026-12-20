@@ -71,17 +71,20 @@ def cache_dir(tmp_path: Path) -> Path:
 
 
 def test_price_for_known_and_unknown_models() -> None:
-    assert price_for("claude-haiku-5-5") == (1.0, 5.0)
-    assert price_for("claude-sonnet-5-5") == (3.0, 15.0)
+    assert price_for("claude-haiku-5-5") == (0.10, 0.50)
+    assert price_for("claude-sonnet-5-5") == (2.0, 10.0)
+    assert price_for("claude-opus-5-5") == (4.0, 20.0)
+    # The longer id must win over its prefix ("claude-opus-5" is $5/$25).
+    assert price_for("claude-opus-5") == (5.0, 25.0)
     # Unknown model falls back to the default tier rather than crashing.
-    assert price_for("some-unknown-model") == (3.0, 15.0)
+    assert price_for("some-unknown-model") == (2.0, 10.0)
 
 
 def test_cost_calculation() -> None:
     client = LLMClient(api_key="k")
-    # 1000 input @ $3/1M = $0.003 ; 500 output @ $15/1M = $0.0075
+    # 1000 input @ $2/1M = $0.002 ; 500 output @ $10/1M = $0.005
     cost = client._cost("claude-sonnet-5-5", 1000, 500)
-    assert cost == pytest.approx(0.003 + 0.0075)
+    assert cost == pytest.approx(0.002 + 0.005)
 
 
 def test_call_populates_usage_and_cost(cache_dir: Path) -> None:
@@ -91,7 +94,7 @@ def test_call_populates_usage_and_cost(cache_dir: Path) -> None:
     assert response.text == '{"ok": true}'
     assert response.usage.input_tokens == 1000
     assert response.usage.output_tokens == 500
-    assert response.usage.cost_usd == pytest.approx(0.0105)
+    assert response.usage.cost_usd == pytest.approx(0.007)
     assert client.total_usage.requests == 1
 
 

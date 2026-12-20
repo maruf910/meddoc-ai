@@ -259,6 +259,12 @@ class ClaimsPipeline:
         self._policy_ready = True
         return self.policy_stage
 
+    def _llm_list_cost(self) -> float:
+        """Running LLM cost of the extractor, 0.0 for non-LLM extractors."""
+        client = getattr(self.extractor, "client", None)
+        usage = getattr(client, "total_usage", None)
+        return float(getattr(usage, "list_cost_usd", 0.0) or 0.0)
+
     # -- one claim ---------------------------------------------------------
 
     def run_claim(
@@ -288,9 +294,14 @@ class ClaimsPipeline:
 
         # --- extraction ---------------------------------------------------
         extract_start = time.perf_counter()
+        cost_before = self._llm_list_cost()
         lab, lab_error = self.extractor.extract_lab(lab_ocr, lab_path)
         claim, claim_error = self.extractor.extract_claim(claim_ocr, claim_path)
         timing.extract_ms = (time.perf_counter() - extract_start) * 1000
+        # The production price of this claim's LLM calls. Cache hits are
+        # counted at what they would have cost, so a re-run reports the
+        # same $/claim as the first run (see Usage.list_cost_usd).
+        timing.cost_usd = self._llm_list_cost() - cost_before
         if lab_error:
             warnings.append(f"lab extraction: {lab_error}")
         if claim_error:
