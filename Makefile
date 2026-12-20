@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval all clean cache-stats cache-demo trace-llm trace-datagen validate-claims bench-icd bench-rag
+.PHONY: help install dev test lint fmt typecheck data validate-data pipeline eval eval-offline ui api all clean cache-stats cache-demo trace-llm trace-datagen validate-claims bench-icd bench-rag
 
 PY ?= .venv/bin/python
 PIP ?= .venv/bin/pip
@@ -55,8 +55,17 @@ bench-rag:  ## Benchmark the policy retrieval layer (M6)
 pipeline:  ## Run the end-to-end pipeline (M7+)
 	$(PY) scripts/run_pipeline.py --extractor regex --out data/results/pipeline_regex.json
 
-eval:  ## Run the benchmark and print the comparison table (M8+)
+eval:  ## Compare whole pipelines on the same claims -> docs/BENCHMARK.md (M8)
 	$(PY) -m meddoc.eval.benchmark
+
+eval-offline:  ## M8 table without the LLM rows
+	$(PY) -m meddoc.eval.benchmark --offline
+
+ui:  ## Streamlit demo (M9)
+	$(PY) -m streamlit run src/meddoc/ui/app.py
+
+api:  ## REST API on http://127.0.0.1:8000/docs (M9)
+	$(PY) -m uvicorn meddoc.api.main:app --reload --app-dir src
 
 all: data pipeline eval  ## Full reproducible run
 

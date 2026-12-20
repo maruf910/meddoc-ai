@@ -1,0 +1,247 @@
+{
+  "n_claims": 100,
+  "rows": [
+    {
+      "name": "Tesseract + regex",
+      "ocr": "tesseract",
+      "extractor": "regex",
+      "model": null,
+      "status": "ok",
+      "n": 100,
+      "decision_accuracy": 0.8,
+      "decision_macro_f1": 0.6282,
+      "unsafe_approvals": 0,
+      "field_f1": 0.8704,
+      "icd_accuracy": 0.92,
+      "ocr_cer": 0.025,
+      "p50_s": 1.265,
+      "p95_s": 1.663,
+      "usd_per_1k": 0.0,
+      "failure_rate": 0.0,
+      "confusion": {
+        "APPROVE": {
+          "APPROVE": 69,
+          "REVIEW": 4,
+          "REJECT": 14
+        },
+        "REVIEW": {
+          "APPROVE": 0,
+          "REVIEW": 8,
+          "REJECT": 2
+        },
+        "REJECT": {
+          "APPROVE": 0,
+          "REVIEW": 0,
+          "REJECT": 3
+        }
+      },
+      "wrong": [
+        {
+          "claim_id": "C-0007",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1163.06 does not match the sum of billed items 663.06 (difference +500.00)"
+        },
+        {
+          "claim_id": "C-0009",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1316.01 does not match the sum of billed items 1051.89 (difference +264.12)"
+        },
+        {
+          "claim_id": "C-0011",
+          "expected": "REVIEW",
+          "actual": "REJECT",
+          "reason": "Declared total 1128.86 does not match the sum of billed items 1158.86 (difference -30.00)"
+        },
+        {
+          "claim_id": "C-0014",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1645.33 does not match the sum of billed items 659.96 (difference +985.37)"
+        },
+        {
+          "claim_id": "C-0023",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1485.23 does not match the sum of billed items 640.57 (difference +844.66)"
+        },
+        {
+          "claim_id": "C-0030",
+          "expected": "APPROVE",
+          "actual": "REVIEW",
+          "reason": "No ICD-10 code could be assigned. 4 required fields could not be read from the documents."
+        },
+        {
+          "claim_id": "C-0032",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1033.46 does not match the sum of billed items 1333.46 (difference -300.00)"
+        },
+        {
+          "claim_id": "C-0036",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 946.66 does not match the sum of billed items 526.60 (difference +420.06)"
+        },
+        {
+          "claim_id": "C-0037",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1541.79 does not match the sum of billed items 1340.94 (difference +200.85)"
+        },
+        {
+          "claim_id": "C-0039",
+          "expected": "APPROVE",
+          "actual": "REVIEW",
+          "reason": "No ICD-10 code could be assigned. Mean OCR confidence was 52%, below the 55% threshold; the scan was too degraded to trust. 5 required fields could not be read from the documents."
+        },
+        {
+          "claim_id": "C-0041",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1356.95 does not match the sum of billed items 856.95 (difference +500.00)"
+        },
+        {
+          "claim_id": "C-0046",
+          "expected": "APPROVE",
+          "actual": "REVIEW",
+          "reason": "No ICD-10 code could be assigned. 4 required fields could not be read from the documents."
+        },
+        {
+          "claim_id": "C-0053",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 2476.29 does not match the sum of billed items 553.34 (difference +1922.95)"
+        },
+        {
+          "claim_id": "C-0061",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1893.73 does not match the sum of billed items 1803.73 (difference +90.00)"
+        },
+        {
+          "claim_id": "C-0062",
+          "expected": "REVIEW",
+          "actual": "REJECT",
+          "reason": "Declared total 822.07 does not match the sum of billed items 562.14 (difference +259.93)"
+        },
+        {
+          "claim_id": "C-0066",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 2108.34 does not match the sum of billed items 2058.34 (difference +50.00)"
+        },
+        {
+          "claim_id": "C-0077",
+          "expected": "APPROVE",
+          "actual": "REVIEW",
+          "reason": "No ICD-10 code could be assigned. Mean OCR confidence was 52%, below the 55% threshold; the scan was too degraded to trust. 4 required fields could not be read from the documents."
+        },
+        {
+          "claim_id": "C-0082",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1710.85 does not match the sum of billed items 1510.85 (difference +200.00)"
+        },
+        {
+          "claim_id": "C-0086",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1165.00 does not match the sum of billed items 752.51 (difference +412.49)"
+        },
+        {
+          "claim_id": "C-0089",
+          "expected": "APPROVE",
+          "actual": "REJECT",
+          "reason": "Declared total 1309.59 does not match the sum of billed items 571.45 (difference +738.14)"
+        }
+      ],
+      "wall_s": 4.6
+    },
+    {
+      "name": "Tesseract + Haiku (text)",
+      "ocr": "tesseract",
+      "extractor": "llm-text",
+      "model": "claude-haiku-5-5",
+      "status": "skipped: needs ANTHROPIC_API_KEY in .env",
+      "n": 0,
+      "decision_accuracy": null,
+      "decision_macro_f1": null,
+      "unsafe_approvals": null,
+      "field_f1": null,
+      "icd_accuracy": null,
+      "ocr_cer": null,
+      "p50_s": null,
+      "p95_s": null,
+      "usd_per_1k": null,
+      "failure_rate": null,
+      "confusion": {},
+      "wrong": [],
+      "wall_s": 0.0
+    },
+    {
+      "name": "Tesseract + Sonnet (text)",
+      "ocr": "tesseract",
+      "extractor": "llm-text",
+      "model": "claude-sonnet-5-5",
+      "status": "skipped: needs ANTHROPIC_API_KEY in .env",
+      "n": 0,
+      "decision_accuracy": null,
+      "decision_macro_f1": null,
+      "unsafe_approvals": null,
+      "field_f1": null,
+      "icd_accuracy": null,
+      "ocr_cer": null,
+      "p50_s": null,
+      "p95_s": null,
+      "usd_per_1k": null,
+      "failure_rate": null,
+      "confusion": {},
+      "wrong": [],
+      "wall_s": 0.0
+    },
+    {
+      "name": "Vision Haiku",
+      "ocr": "tesseract",
+      "extractor": "llm-vision",
+      "model": "claude-haiku-5-5",
+      "status": "skipped: needs ANTHROPIC_API_KEY in .env",
+      "n": 0,
+      "decision_accuracy": null,
+      "decision_macro_f1": null,
+      "unsafe_approvals": null,
+      "field_f1": null,
+      "icd_accuracy": null,
+      "ocr_cer": null,
+      "p50_s": null,
+      "p95_s": null,
+      "usd_per_1k": null,
+      "failure_rate": null,
+      "confusion": {},
+      "wrong": [],
+      "wall_s": 0.0
+    },
+    {
+      "name": "Vision Sonnet",
+      "ocr": "tesseract",
+      "extractor": "llm-vision",
+      "model": "claude-sonnet-5-5",
+      "status": "skipped: needs ANTHROPIC_API_KEY in .env",
+      "n": 0,
+      "decision_accuracy": null,
+      "decision_macro_f1": null,
+      "unsafe_approvals": null,
+      "field_f1": null,
+      "icd_accuracy": null,
+      "ocr_cer": null,
+      "p50_s": null,
+      "p95_s": null,
+      "usd_per_1k": null,
+      "failure_rate": null,
+      "confusion": {},
+      "wrong": [],
+      "wall_s": 0.0
+    }
+  ]
+}

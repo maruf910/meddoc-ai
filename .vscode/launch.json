@@ -1,0 +1,46 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "MedDoc: Streamlit demo",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": ["run", "src/meddoc/ui/app.py"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "MedDoc: pipeline on 3 claims (debug me)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/demo.py",
+      "args": ["cli"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "MedDoc: REST API",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["meddoc.api.main:app", "--reload", "--app-dir", "src"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "MedDoc: benchmark (offline, 20 claims)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "meddoc.eval.benchmark",
+      "args": ["--limit", "20"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "MedDoc: tests",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

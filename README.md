@@ -23,9 +23,23 @@ returns **APPROVE / REJECT / HUMAN REVIEW** with a reason and a policy citation.
 | M5 | ICD-10 classifier ×3 + confusion matrix | ✅ done |
 | M6 | Policy RAG with citations | ✅ done |
 | M7 | Decision engine + end-to-end pipeline | ✅ done |
-| M8 | Evaluation harness + benchmark report | ⬜ |
-| M9 | FastAPI + Streamlit (preview after M3) | ⬜ |
+| M8 | Evaluation harness + benchmark report | ✅ done |
+| M9 | FastAPI + Streamlit demo, IDE run configs, `demo.py` | ✅ done |
 | M10 | Docker + `make all` + README polish | ⬜ |
+
+## Quick start (no API key needed)
+
+```bash
+.venv/bin/python demo.py          # Streamlit demo in your browser
+.venv/bin/python demo.py cli      # 3 claims in the terminal, with reasoning
+.venv/bin/python demo.py api      # REST API -> http://127.0.0.1:8000/docs
+.venv/bin/python demo.py bench    # comparison table on 20 claims
+.venv/bin/python demo.py test     # test suite
+```
+
+PyCharm (`.run/`) and VS Code (`.vscode/launch.json`) have the same five run
+configurations. **Studying for an interview with this repo? Start with
+[docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md).**
 
 ---
 
@@ -1002,7 +1016,10 @@ make cache-demo   # prove the LLM cache works (see below)
 make trace-llm      # step-by-step tour of the LLM client (offline-safe)
 make trace-datagen  # step-by-step tour of the data generator
 make pipeline     # end-to-end pipeline over 100 claims (M7, ~2 min OCR)
-make all          # data → pipeline → evaluation (available from M10)
+make eval         # M8 comparison table -> docs/BENCHMARK.md
+make ui           # Streamlit demo
+make api          # REST API on :8000
+make all          # data → pipeline → evaluation
 ```
 
 ### Reading the code
@@ -1016,7 +1033,7 @@ make trace-datagen  # catalog -> claim -> anomaly -> PDF render -> degradation
 ```
 
 `trace-llm` ends with a measured **668x** speedup on the cached call and a
-real cost figure (`$0.0021` for 412 in / 58 out tokens).
+real cost figure (`$0.0014` for 412 in / 58 out tokens on Sonnet 5.5 at $2/$10 per million).
 
 ### M0: the LLM cache demo
 
@@ -1031,7 +1048,7 @@ machinery is still exercised:
 --- call 1 ---
 from_cache : False
 latency_ms : 154.98
-cost_usd   : 0.00210600
+cost_usd   : 0.00140400
 wall_ms    : 156.2
 
 --- call 2 (same input) ---
@@ -1140,16 +1157,23 @@ decision — the deterministic decision engine (M7) does that.
 
 ## Results
 
-Benchmark table (filled in at M8):
+The M8 harness (`python -m meddoc.eval.benchmark`, or `make eval`) runs every
+pipeline on the **same 100 claims** with identical downstream stages. Full
+report with confusion matrices: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
-| Pipeline | Field F1 | CER | p50 latency | $/1k docs | Failure rate |
-|---|---|---|---|---|---|
-| Tesseract + regex | | | | | |
-| Tesseract + Haiku | | | | | |
-| Tesseract + Sonnet | | | | | |
-| EasyOCR + Sonnet | | | | | |
-| Vision Sonnet | | | | | |
-| Vision Haiku | | | | | |
+| Pipeline | Decision acc. | Decision macro-F1 | Unsafe approvals | Field F1 | ICD acc. | OCR CER | p50 latency | $ / 1k claims |
+|---|---|---|---|---|---|---|---|---|
+| Tesseract + regex | 80.0% | 0.628 | **0** | 0.870 | 92.0% | 0.025 | 1.27 s | $0.00 |
+| Tesseract + Haiku 5.5 (text) | *needs `ANTHROPIC_API_KEY`* | | | | | | | |
+| Tesseract + Sonnet 5.5 (text) | *needs `ANTHROPIC_API_KEY`* | | | | | | | |
+| Vision Haiku 5.5 | *needs `ANTHROPIC_API_KEY`* | | | | | | | |
+| Vision Sonnet 5.5 | *needs `ANTHROPIC_API_KEY`* | | | | | | | |
+
+*Unsafe approvals* = claims that should have been rejected or reviewed but were
+approved: the expensive error for an insurer, so it gets its own column.
+*$ / 1k claims* counts cache hits at list price, so a cached re-run does not
+look free. Add `--with-easyocr` for the EasyOCR row (~14 s/page on CPU; OCR is
+cached on disk in `.cache/ocr`, so only the first run is slow).
 
 ---
 
@@ -1166,9 +1190,12 @@ src/meddoc/
 ├── rag/         chunk.py, index.py, stage.py
 ├── decision/    engine.py
 ├── pipeline.py  the end-to-end orchestrator (M7)
-├── eval/        metrics.py, benchmark.py, report.py
-├── api/         main.py
-└── ui/          app.py
+├── eval/        metrics.py, benchmark.py (M8 harness)
+├── service.py   shared by the UI and the API
+├── api/         main.py (FastAPI)
+└── ui/          app.py (Streamlit)
+demo.py          one entry point: ui | cli | api | bench | test
+docs/            STUDY_GUIDE.md, BENCHMARK.md, figures/
 ```
 
 ## License
